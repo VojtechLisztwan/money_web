@@ -315,6 +315,10 @@
                         class="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-3">
                         <span class="text-base">🚗</span><span>Vozidlo</span>
                     </button>
+                    <button onclick="switchTab('temptations')" data-tab="temptations" data-mobile-tab="true"
+                        class="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-3">
+                        <span class="text-base">🔥</span><span>Pokušení</span>
+                    </button>
                     <button onclick="switchTab('analysis')" data-tab="analysis" data-mobile-tab="true"
                         class="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-3">
                         <span class="text-base">📈</span><span>Analýza</span>
@@ -409,6 +413,10 @@
                     <button onclick="switchTab('vehicle')" data-tab="vehicle"
                         class="px-2.5 xl:px-3 py-1.5 rounded-lg font-medium text-xs xl:text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap">
                         <span>🚗</span><span>Vozidlo</span>
+                    </button>
+                    <button onclick="switchTab('temptations')" data-tab="temptations"
+                        class="px-2.5 xl:px-3 py-1.5 rounded-lg font-medium text-xs xl:text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>🔥</span><span>Pokušení</span>
                     </button>
                     <button onclick="switchTab('analysis')" data-tab="analysis"
                         class="px-2.5 xl:px-3 py-1.5 rounded-lg font-medium text-xs xl:text-sm text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap">
@@ -1669,6 +1677,257 @@
 
         </div>
 
+        <!-- TAB: TEMPTATIONS (KARTA POKUŠENÍ, VÝDRŽ VE DNECH, LOGOVÁNÍ SELHÁNÍ & STATISTIKY) -->
+        <div id="tab-temptations" class="tab-content hidden space-y-6 sm:space-y-8 w-full">
+
+            <!-- Notice při lokálním úložišti -->
+            <div id="temptationStorageNotice"
+                class="hidden bg-amber-950/40 border border-amber-500/40 p-4 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs animate-fadeIn no-print">
+                <div class="flex items-center gap-3 text-amber-300">
+                    <span class="text-xl">⚠️</span>
+                    <div>
+                        <span class="font-bold text-amber-200">Lokální úložiště pokušení aktivní:</span> Vaše pokušení, série výdrže a historie selhání jsou bezpečně uloženy v prohlížeči a zahrnuty v zálohách.
+                    </div>
+                </div>
+                <button onclick="window.syncTemptationsToCloud()"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold border border-emerald-500/40 whitespace-nowrap transition text-xs shadow-sm flex items-center gap-1.5">
+                    <span>🔄</span><span>Synchronizovat do cloudu</span>
+                </button>
+            </div>
+
+            <!-- HERO & 4 KPI KARTY POKUŠENÍ A VÝDRŽE -->
+            <div class="glass-card p-5 sm:p-7 rounded-3xl border border-purple-500/30 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-purple-950/25 shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Header -->
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-6 mb-6 border-b border-slate-800/90 relative z-10">
+                    <div class="flex items-start sm:items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-600 to-rose-500 flex items-center justify-center text-3xl shadow-lg shadow-purple-500/25 shrink-0 border border-purple-400/30">
+                            🔥
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">Sebekontrola & Disciplína</span>
+                                <span id="temptationsActiveCountBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">0 sledovaných pokušení</span>
+                            </div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1">
+                                Karta pokušení & Počítadlo výdrže
+                            </h1>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                Sledujte, kolik dní už držíte bez selhání, překonávejte osobní rekordy a zapisujte si případná selhání i se spouštěči
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end no-print">
+                        <button onclick="window.openTemptationFailModal()"
+                            class="px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 hover:text-white border border-rose-500/40 font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <span>💥</span><span>Zaznamenat selhání</span>
+                        </button>
+                        <button onclick="window.openTemptationModal()"
+                            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-xs transition shadow-lg shadow-purple-600/25 flex items-center gap-1.5">
+                            <span>➕</span><span>Přidat pokušení</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Panely -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+                    <!-- 1. Nejdelší aktuální výdrž -->
+                    <div class="bg-slate-950/85 p-4 sm:p-5 rounded-2xl border border-emerald-500/30 flex flex-col justify-between shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-slate-400 text-[11px] font-bold uppercase tracking-wider">🔥 Nejdelší aktuální výdrž</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Aktivní série</span>
+                        </div>
+                        <div id="tempKpiBestCurrentDays" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-400 tracking-tight">
+                            0 dní
+                        </div>
+                        <p id="tempKpiBestCurrentName" class="text-[11px] text-slate-400 mt-1 truncate">
+                            Přidejte své první pokušení níže
+                        </p>
+                    </div>
+
+                    <!-- 2. Osobní rekord & průměrná úspěšnost -->
+                    <div class="bg-slate-950/85 p-4 sm:p-5 rounded-2xl border border-purple-500/30 flex flex-col justify-between shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-slate-400 text-[11px] font-bold uppercase tracking-wider">🏆 Rekordní výdrž</span>
+                            <span id="tempKpiCleanRateBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">100 % čistých dní</span>
+                        </div>
+                        <div id="tempKpiAllTimeRecord" class="text-2xl sm:text-3xl font-extrabold font-mono text-purple-300 tracking-tight">
+                            0 dní
+                        </div>
+                        <p id="tempKpiAverageStreak" class="text-[11px] text-slate-400 mt-1 truncate">
+                            Průměrná aktuální výdrž: 0 dní
+                        </p>
+                    </div>
+
+                    <!-- 3. Počet selhání -->
+                    <div class="bg-slate-950/85 p-4 sm:p-5 rounded-2xl border border-rose-500/30 flex flex-col justify-between shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-slate-400 text-[11px] font-bold uppercase tracking-wider">💥 Zapsaná selhání</span>
+                            <span id="tempKpiLastFailBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Žádné selhání</span>
+                        </div>
+                        <div id="tempKpiMonthFails" class="text-2xl sm:text-3xl font-extrabold font-mono text-rose-400 tracking-tight">
+                            0× <span class="text-xs font-sans font-normal text-slate-400">tento měsíc</span>
+                        </div>
+                        <p id="tempKpiTotalFails" class="text-[11px] text-slate-400 mt-1 font-mono">
+                            Celkem v historii: 0 selhání
+                        </p>
+                    </div>
+
+                    <!-- 4. Finanční dopad / Ušetřeno díky výdrži -->
+                    <div class="bg-slate-950/85 p-4 sm:p-5 rounded-2xl border border-cyan-500/30 flex flex-col justify-between shadow-inner">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-slate-400 text-[11px] font-bold uppercase tracking-wider">💰 Ušetřeno výdrží</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Odhad úspor</span>
+                        </div>
+                        <div id="tempKpiSavedMoney" class="text-2xl sm:text-3xl font-extrabold font-mono text-cyan-400 tracking-tight">
+                            0 Kč
+                        </div>
+                        <p id="tempKpiWastedMoney" class="text-[11px] text-slate-400 mt-1 font-mono">
+                            Náklady selhání: 0 Kč
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Rychlé šablony pokušení na 1 kliknutí -->
+                <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-2 relative z-10 no-print">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">⚡ Rychle přidat:</span>
+                    <button onclick="window.quickCreateTemptationPreset('Sladké & Cukr', '🍬', 'rose', 30, 60)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-rose-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🍬</span><span>Sladké / Cukr</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Fastfood & Junk food', '🍔', 'amber', 30, 180)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🍔</span><span>Fastfood</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Alkohol', '🍺', 'amber', 30, 150)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🍺</span><span>Alkohol</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Nikotin / Kouření', '🚬', 'rose', 30, 140)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-rose-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🚬</span><span>Nikotin</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Impulzivní nákupy', '🛒', 'purple', 30, 200)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-purple-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🛒</span><span>Impulzivní nákupy</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Sociální sítě / Doomscrolling', '📱', 'cyan', 14, 0)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>📱</span><span>Sociální sítě</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Energeťáky / Kofein', '⚡', 'emerald', 21, 50)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>⚡</span><span>Energeťáky</span>
+                    </button>
+                    <button onclick="window.quickCreateTemptationPreset('Ponocování', '🌙', 'indigo', 14, 0)"
+                        class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/40 text-xs text-slate-200 transition flex items-center gap-1">
+                        <span>🌙</span><span>Ponocování</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KARTY JEDNOTLIVÝCH POKUŠENÍ (GRID) -->
+            <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                            <span>🛡️</span><span>Moje sledovaná pokušení</span>
+                        </h2>
+                        <p class="text-xs text-slate-400">Každá karta počítá, kolik dní a hodin jste vydrželi od posledního selhání, váš rekord a plnění cíle</p>
+                    </div>
+                </div>
+
+                <div id="temptationsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <!-- Dynamic temptation cards rendered by JS -->
+                </div>
+            </div>
+
+            <!-- SPODNÍ SEKCE: HISTORIE SELHÁNÍ (VLEVO 8 COLS) + GRAF VÝDRŽE A ANALÝZA SPOUŠTĚČŮ (VPRAVO 4 COLS) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- Left (8 cols): Historie selhání -->
+                <div class="glass-card p-5 sm:p-6 rounded-2xl col-span-1 lg:col-span-8 border border-slate-800/80 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 pb-4 border-b border-slate-800">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                                    <span>📋</span><span>Deník a historie selhání</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-0.5">Chronologický přehled všech zaznamenaných selhání včetně toho, po kolika dnech výdrže k nim došlo</p>
+                            </div>
+                            <span id="temptationLogsCountBadge" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono font-bold text-rose-300">
+                                0 záznamů
+                            </span>
+                        </div>
+
+                        <!-- Filter & Search -->
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4 no-print">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <select id="temptationFilterSelect" onchange="window.renderTemptations()"
+                                    class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500 cursor-pointer">
+                                    <option value="all">🔍 Všechna pokušení</option>
+                                </select>
+                                <input id="temptationSearchInput" type="text" oninput="window.renderTemptations()" placeholder="Hledat důvod, spouštěč, poznámku..."
+                                    class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-xs text-white focus:outline-none focus:border-purple-500 min-w-[210px]">
+                            </div>
+                            <button onclick="window.openTemptationFailModal()"
+                                class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+                                ➕ Zapsat selhání
+                            </button>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="overflow-x-auto max-h-[520px] rounded-xl border border-slate-800/80 bg-slate-900/40">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="sticky top-0 bg-slate-900/95 backdrop-blur-md z-10 border-b border-slate-800 text-slate-400 text-[11px] uppercase font-semibold">
+                                    <tr>
+                                        <th class="p-3">Datum & Čas</th>
+                                        <th class="p-3">Pokušení</th>
+                                        <th class="p-3 text-center">Výdrž před selháním</th>
+                                        <th class="p-3">Spouštěč / Poznámka</th>
+                                        <th class="p-3 text-right">Cena / Dopad</th>
+                                        <th class="p-3 text-center w-20 no-print">Akce</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="temptationLogsTableBody" class="divide-y divide-slate-800/60 text-xs sm:text-sm">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right (4 cols): Graf výdrže a analýza spouštěčů -->
+                <div class="glass-card p-5 sm:p-6 rounded-2xl col-span-1 lg:col-span-4 border border-slate-800/80 shadow-xl flex flex-col justify-between space-y-5">
+                    <div>
+                        <div class="pb-3 mb-4 border-b border-slate-800">
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <span>📊</span><span>Srovnání výdrže (Aktuální vs. Rekord)</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Počet dní bez selhání u jednotlivých pokušení</p>
+                        </div>
+                        <div class="h-[230px] w-full bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <canvas id="temptationStreakChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/80">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-3 flex items-center gap-1.5">
+                            <span>🧠</span><span>Statistiky & Analýza selhání</span>
+                        </h4>
+                        <div id="temptationInsightsBox" class="space-y-2.5 text-xs">
+                            <!-- Dynamic insights -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
         <!-- TAB: ANALYSIS -->
         <div id="tab-analysis" class="tab-content hidden space-y-8 w-full">
 
@@ -2917,7 +3176,12 @@ service cloud.firestore {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Počáteční stav km</label>
+                            <input id="vehModalInitialKm" type="number" min="0" step="1" placeholder="Výchozí km (nepov.)"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 font-mono font-bold text-sm focus:outline-none focus:border-cyan-500 transition">
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Aktuální stav tachometru (km)</label>
                             <input id="vehModalKm" type="number" min="0" step="1" placeholder="Např. 184500"
@@ -2989,6 +3253,150 @@ service cloud.firestore {
                 </div>
                 <div id="previewVehFileContainer" class="flex-1 overflow-auto flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800 p-2 min-h-[300px]">
                     <!-- Dynamic image or iframe/PDF -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: PŘIDAT / UPRAVIT POKUŠENÍ -->
+        <div id="modalTemptation"
+            class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto"
+            onclick="if(event.target === this) window.closeTemptationModal()">
+            <div class="glass-card border border-slate-700/80 rounded-3xl p-6 sm:p-8 max-w-lg w-full relative shadow-2xl animate-fadeIn">
+                <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-800">
+                    <h3 id="modalTemptationTitle" class="text-lg font-bold text-white flex items-center gap-2">
+                        <span>🔥</span><span>Nové sledované pokušení</span>
+                    </h3>
+                    <button onclick="window.closeTemptationModal()"
+                        class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 text-sm">✕</button>
+                </div>
+
+                <input type="hidden" id="tempModalId">
+
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Ikona</label>
+                            <input id="tempModalIcon" type="text" maxlength="4" placeholder="🔥" value="🍬"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-center text-xl focus:outline-none focus:border-purple-500 transition">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Název pokušení / Zlozvyku *</label>
+                            <input id="tempModalName" type="text" placeholder="Např. Sladké a cukr, Fastfood, Kouření..."
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-sm font-bold focus:outline-none focus:border-purple-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Začátek sledování (Od kdy držíte) *</label>
+                            <input id="tempModalStartDate" type="date"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-purple-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Osobní cíl výdrže (dní)</label>
+                            <input id="tempModalGoalDays" type="number" min="1" step="1" placeholder="Např. 30" value="30"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-purple-300 font-mono font-bold text-sm focus:outline-none focus:border-purple-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Denní úspora při vydržení (Kč/den)</label>
+                            <input id="tempModalDailySave" type="number" min="0" step="1" placeholder="Např. 100 (nepovinné)"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-emerald-400 font-mono font-bold text-sm focus:outline-none focus:border-purple-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Barevný motiv karty</label>
+                            <select id="tempModalColor"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-sm font-semibold focus:outline-none focus:border-purple-500 cursor-pointer">
+                                <option value="purple">🟣 Fialová (Disciplína)</option>
+                                <option value="rose">🔴 Červená (Varovná)</option>
+                                <option value="emerald">🟢 Smaragdová (Zdraví)</option>
+                                <option value="amber">🟡 Jantarová (Energie)</option>
+                                <option value="cyan">🔵 Tyrkysová (Čistá mysl)</option>
+                                <option value="indigo">🔷 Indigová (Klid)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Motivace / Proč chci vydržet</label>
+                        <textarea id="tempModalMotivation" rows="2" placeholder="Např. Lepší zdraví, čistá hlava, ušetřené peníze..."
+                            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs focus:outline-none focus:border-purple-500 transition font-sans"></textarea>
+                    </div>
+                </div>
+
+                <div class="pt-5 mt-5 border-t border-slate-800 flex items-center justify-end gap-3">
+                    <button onclick="window.closeTemptationModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">
+                        Zrušit
+                    </button>
+                    <button onclick="window.saveTemptation()"
+                        class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-xs transition shadow-lg shadow-purple-600/30">
+                        💾 Uložit pokušení
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: ZAZNAMENAT SELHÁNÍ V POKUŠENÍ -->
+        <div id="modalTemptationFail"
+            class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto"
+            onclick="if(event.target === this) window.closeTemptationFailModal()">
+            <div class="glass-card border border-rose-500/40 rounded-3xl p-6 sm:p-8 max-w-lg w-full relative shadow-2xl animate-fadeIn">
+                <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-800">
+                    <h3 id="modalTemptationFailTitle" class="text-lg font-bold text-white flex items-center gap-2">
+                        <span>💥</span><span>Zaznamenat selhání v pokušení</span>
+                    </h3>
+                    <button onclick="window.closeTemptationFailModal()"
+                        class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 text-sm">✕</button>
+                </div>
+
+                <input type="hidden" id="tempFailModalId">
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Ve kterém pokušení jste selhali? *</label>
+                        <select id="tempFailModalTemptationId"
+                            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-sm font-bold focus:outline-none focus:border-rose-500 cursor-pointer">
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Datum selhání *</label>
+                            <input id="tempFailModalDate" type="date"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-rose-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Čas (nepovinné)</label>
+                            <input id="tempFailModalTime" type="time"
+                                class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-rose-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Spouštěč / Důvod / Poznámka (Co k tomu vedlo?)</label>
+                        <textarea id="tempFailModalNote" rows="2" placeholder="Např. Stres v práci, únava večer, oslava s přáteli, nuda..."
+                            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs focus:outline-none focus:border-rose-500 transition font-sans"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Kolik mě toto selhání stálo peněz? (Kč – nepovinné)</label>
+                        <input id="tempFailModalCost" type="number" min="0" step="1" placeholder="0"
+                            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-rose-400 font-mono font-bold text-sm focus:outline-none focus:border-rose-500 transition">
+                    </div>
+                </div>
+
+                <div class="pt-5 mt-5 border-t border-slate-800 flex items-center justify-end gap-3">
+                    <button onclick="window.closeTemptationFailModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">
+                        Zrušit
+                    </button>
+                    <button onclick="window.saveTemptationFail()"
+                        class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-xs transition shadow-lg shadow-rose-600/30">
+                        💥 Uložit záznam selhání
+                    </button>
                 </div>
             </div>
         </div>
@@ -3111,6 +3519,11 @@ service cloud.firestore {
         let activeVehicleId = null;
         let vehicleStorageMode = 'cloud'; // 'cloud' | 'local'
         let vehKmChartInstance = null, vehCostChartInstance = null;
+
+        // Pokušení (Karta pokušení, Výdrž ve dnech, Logování selhání) Proměnné
+        let allTemptations = [], allTemptationLogs = [];
+        let temptationStorageMode = 'cloud'; // 'cloud' | 'local'
+        let temptationStreakChartInstance = null;
 
         // Stopky (Live Timer) proměnné
         let timerInterval = null;
@@ -3303,6 +3716,9 @@ service cloud.firestore {
             if (id === 'vehicle' && window.renderVehicle) {
                 window.renderVehicle();
             }
+            if (id === 'temptations' && window.renderTemptations) {
+                window.renderTemptations();
+            }
             if (id === 'settings' && window.renderCategoryManager) {
                 window.renderCategoryManager();
             }
@@ -3318,6 +3734,10 @@ service cloud.firestore {
             if (workDate && !workDate.value) workDate.value = today;
             const vehDate = document.getElementById('vehEventDate');
             if (vehDate && !vehDate.value) vehDate.value = today;
+            const tempStart = document.getElementById('tempModalStartDate');
+            if (tempStart && !tempStart.value) tempStart.value = today;
+            const tempFailDate = document.getElementById('tempFailModalDate');
+            if (tempFailDate && !tempFailDate.value) tempFailDate.value = today;
 
             const df = document.getElementById('filterDateFrom');
             const dt = document.getElementById('filterDateTo');
@@ -3392,6 +3812,8 @@ service cloud.firestore {
             allVehicleEvents = [];
             allVehicleFiles = [];
             activeVehicleId = null;
+            allTemptations = [];
+            allTemptationLogs = [];
             activeWorkProjectFilter = 'all';
             currentNotesProjectId = null;
             editingNoteId = null;
@@ -3424,6 +3846,7 @@ service cloud.firestore {
             if (btcChartInstance) { try { btcChartInstance.destroy(); } catch (e) { } btcChartInstance = null; }
             if (vehKmChartInstance) { try { vehKmChartInstance.destroy(); } catch (e) { } vehKmChartInstance = null; }
             if (vehCostChartInstance) { try { vehCostChartInstance.destroy(); } catch (e) { } vehCostChartInstance = null; }
+            if (temptationStreakChartInstance) { try { temptationStreakChartInstance.destroy(); } catch (e) { } temptationStreakChartInstance = null; }
             btcChartLoaded = false;
         }
 
@@ -3626,35 +4049,9 @@ service cloud.firestore {
 
             updateCats();
 
-            // Standardní transakce
-            const q = query(collection(db, "transactions"), where("userId", "==", currentUser.uid), orderBy("createdAt", "desc"));
-            const unsubTx = onSnapshot(q, (snap) => {
-                allTx = [];
-                snap.forEach(d => {
-                    let data = d.data(); data.id = d.id;
-                    data.dateObj = data.createdAt ? data.createdAt.toDate() : new Date();
-                    allTx.push(data);
-                });
-                render();
-                if (window.renderVehicle) window.renderVehicle();
-            });
-            activeUnsubscribers.push(unsubTx);
-
-            // BTC transakce
-            const btcQ = query(collection(db, "btc_transactions"), where("userId", "==", currentUser.uid), orderBy("createdAt", "desc"));
-            const unsubBtc = onSnapshot(btcQ, (snap) => {
-                allBtcTx = [];
-                snap.forEach(d => {
-                    let data = d.data(); data.id = d.id;
-                    data.dateObj = data.createdAt ? data.createdAt.toDate() : new Date();
-                    allBtcTx.push(data);
-                });
-                renderBtc();
-            });
-            activeUnsubscribers.push(unsubBtc);
-
             const toSafeDate = (val, fallbackStr) => {
                 if (val && typeof val.toDate === 'function') return val.toDate();
+                if (val && typeof val.seconds === 'number') return new Date(val.seconds * 1000);
                 if (val instanceof Date && !isNaN(val.getTime())) return val;
                 if (typeof val === 'string' && val) {
                     const d = new Date(val);
@@ -3667,17 +4064,52 @@ service cloud.firestore {
                 return new Date();
             };
 
-            // Projekty & Vozidla (využívá autorizovanou kolekci work_projects pro bezchybný cloud sync bez permission-denied)
+            // Standardní transakce
+            const q = query(collection(db, "transactions"), where("userId", "==", currentUser.uid), orderBy("createdAt", "desc"));
+            const unsubTx = onSnapshot(q, (snap) => {
+                allTx = [];
+                snap.forEach(d => {
+                    let data = d.data(); data.id = d.id;
+                    data.dateObj = toSafeDate(data.createdAt, data.date);
+                    allTx.push(data);
+                });
+                render();
+                if (window.renderVehicle) window.renderVehicle();
+            }, (err) => {
+                console.warn("Firestore transactions listener warning:", err.message);
+            });
+            activeUnsubscribers.push(unsubTx);
+
+            // BTC transakce
+            const btcQ = query(collection(db, "btc_transactions"), where("userId", "==", currentUser.uid), orderBy("createdAt", "desc"));
+            const unsubBtc = onSnapshot(btcQ, (snap) => {
+                allBtcTx = [];
+                snap.forEach(d => {
+                    let data = d.data(); data.id = d.id;
+                    data.dateObj = toSafeDate(data.createdAt, data.date);
+                    allBtcTx.push(data);
+                });
+                renderBtc();
+            }, (err) => {
+                console.warn("Firestore btc_transactions listener warning:", err.message);
+            });
+            activeUnsubscribers.push(unsubBtc);
+
+            // Projekty, Vozidla & Pokušení (využívá autorizovanou kolekci work_projects pro bezchybný cloud sync bez permission-denied)
             const wpQ = query(collection(db, "work_projects"), where("userId", "==", currentUser.uid));
             const unsubWp = onSnapshot(wpQ, async (snap) => {
                 workStorageMode = 'cloud';
                 vehicleStorageMode = 'cloud';
+                temptationStorageMode = 'cloud';
                 updateWorkStorageNotice(false);
                 updateVehicleStorageNotice(false);
+                if (typeof updateTemptationStorageNotice === 'function') updateTemptationStorageNotice(false);
                 const cloudProjects = [];
                 const cloudVehicles = [];
                 const cloudVehEvents = [];
                 const cloudVehFiles = [];
+                const cloudTemptations = [];
+                const cloudTemptationLogs = [];
                 snap.forEach(d => {
                     let data = d.data(); data.id = d.id;
                     data.dateObj = toSafeDate(data.createdAt, data.date);
@@ -3687,6 +4119,10 @@ service cloud.firestore {
                         cloudVehEvents.push(data);
                     } else if (data.recordType === 'vehicle_file') {
                         cloudVehFiles.push(data);
+                    } else if (data.recordType === 'temptation') {
+                        cloudTemptations.push(data);
+                    } else if (data.recordType === 'temptation_log') {
+                        cloudTemptationLogs.push(data);
                     } else {
                         cloudProjects.push(data);
                     }
@@ -3700,15 +4136,24 @@ service cloud.firestore {
                     if (curProj) renderProjectNotesList(curProj);
                 }
 
-                // Aktualizace vozidel z cloudu
+                // Aktualizace vozidel z cloudu (deterministické řazení podle data vytvoření)
                 if (cloudVehicles.length > 0) {
+                    cloudVehicles.sort((a, b) => (a.dateObj || 0) - (b.dateObj || 0) || String(a.id).localeCompare(String(b.id)));
                     allVehicles = cloudVehicles;
                     saveLocalVehicles(allVehicles.map(v => ({ ...v, createdAt: v.dateObj ? v.dateObj.toISOString() : new Date().toISOString() })));
                 } else if (allVehicles.length === 0) {
                     allVehicles = getLocalVehicles();
                 }
-                if (allVehicles.length > 0 && (!activeVehicleId || !allVehicles.some(v => v.id === activeVehicleId))) {
-                    activeVehicleId = allVehicles[0].id;
+                if (allVehicles.length > 0) {
+                    const savedActiveId = getSavedActiveVehicleId();
+                    if (!activeVehicleId || !allVehicles.some(v => v.id === activeVehicleId)) {
+                        if (savedActiveId && allVehicles.some(v => v.id === savedActiveId)) {
+                            activeVehicleId = savedActiveId;
+                        } else {
+                            activeVehicleId = allVehicles[0].id;
+                        }
+                    }
+                    setSavedActiveVehicleId(activeVehicleId);
                 }
 
                 // Aktualizace událostí vozidla z cloudu
@@ -3726,6 +4171,11 @@ service cloud.firestore {
                     allVehicleEvents.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
                 }
 
+                // Izolace a vyčištění historie km pro každé vozidlo zvlášť
+                if (typeof sanitizeVehiclesIsolation === 'function') {
+                    await sanitizeVehiclesIsolation();
+                }
+
                 // Sloučení souborů vozidla z cloudu a IndexedDB
                 const localIdb = await getAllFilesFromIdb(currentUser.uid);
                 const mapById = new Map();
@@ -3740,12 +4190,36 @@ service cloud.firestore {
                 allVehicleFiles.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
 
                 if (window.renderVehicle) window.renderVehicle();
+
+                // Aktualizace pokušení a záznamů selhání z cloudu
+                if (cloudTemptations.length > 0 || getLocalTemptations().length === 0) {
+                    cloudTemptations.sort((a, b) => (a.dateObj || 0) - (b.dateObj || 0) || String(a.id).localeCompare(String(b.id)));
+                    allTemptations = cloudTemptations;
+                    saveLocalTemptations(allTemptations.map(t => ({ ...t, createdAt: t.dateObj ? t.dateObj.toISOString() : new Date().toISOString() })));
+                } else if (allTemptations.length === 0) {
+                    allTemptations = getLocalTemptations();
+                }
+
+                if (cloudTemptationLogs.length > 0 || getLocalTemptationLogs().length === 0) {
+                    allTemptationLogs = cloudTemptationLogs;
+                    allTemptationLogs.sort((a, b) => {
+                        const dA = a.date ? new Date(a.date) : (a.dateObj || 0);
+                        const dB = b.date ? new Date(b.date) : (b.dateObj || 0);
+                        return (dB || 0) - (dA || 0);
+                    });
+                    saveLocalTemptationLogs(allTemptationLogs.map(l => ({ ...l, createdAt: l.dateObj ? l.dateObj.toISOString() : new Date().toISOString() })));
+                } else if (allTemptationLogs.length === 0) {
+                    allTemptationLogs = getLocalTemptationLogs().map(l => ({ ...l, dateObj: toSafeDate(l.createdAt, l.date) }));
+                }
+                if (window.renderTemptations) window.renderTemptations();
             }, async (err) => {
                 console.warn("Firestore work_projects není povolen v Security Rules (permission-denied). Používám lokální úložiště:", err.message);
                 workStorageMode = 'local';
                 vehicleStorageMode = 'local';
+                temptationStorageMode = 'local';
                 updateWorkStorageNotice(true);
                 updateVehicleStorageNotice(true);
+                if (typeof updateTemptationStorageNotice === 'function') updateTemptationStorageNotice(true);
                 const local = getLocalProjects();
                 allProjects = local.map(p => ({ ...p, dateObj: toSafeDate(p.createdAt) }));
                 allProjects.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
@@ -3765,6 +4239,10 @@ service cloud.firestore {
                 allVehicleFiles = localIdb.map(f => ({ ...f, dateObj: toSafeDate(f.createdAt) }));
                 allVehicleFiles.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
                 if (window.renderVehicle) window.renderVehicle();
+
+                allTemptations = getLocalTemptations();
+                allTemptationLogs = getLocalTemptationLogs().map(l => ({ ...l, dateObj: toSafeDate(l.createdAt, l.date) }));
+                if (window.renderTemptations) window.renderTemptations();
             });
             activeUnsubscribers.push(unsubWp);
 
@@ -3775,7 +4253,7 @@ service cloud.firestore {
                 const cloudLogs = [];
                 snap.forEach(d => {
                     let data = d.data(); data.id = d.id;
-                    data.dateObj = data.createdAt ? data.createdAt.toDate() : new Date();
+                    data.dateObj = toSafeDate(data.createdAt, data.date);
                     cloudLogs.push(data);
                 });
                 allWorkLogs = cloudLogs;
@@ -3791,7 +4269,7 @@ service cloud.firestore {
                 workStorageMode = 'local';
                 updateWorkStorageNotice(true);
                 const local = getLocalWorkLogs();
-                allWorkLogs = local.map(l => ({ ...l, dateObj: l.createdAt ? new Date(l.createdAt) : new Date() }));
+                allWorkLogs = local.map(l => ({ ...l, dateObj: toSafeDate(l.createdAt, l.date) }));
                 allWorkLogs.sort((a, b) => {
                     const dateA = a.date ? new Date(a.date) : a.dateObj;
                     const dateB = b.date ? new Date(b.date) : b.dateObj;
@@ -3805,6 +4283,7 @@ service cloud.firestore {
             loadTimerFromStorage();
             updateTimerProjectsDropdown();
             if (window.initVehicleData) window.initVehicleData();
+            if (window.initTemptationsData) window.initTemptationsData();
         }
 
         const txType = document.getElementById('txType'), catSel = document.getElementById('txCategorySelect'), catCust = document.getElementById('txCategoryCustom');
@@ -6091,29 +6570,283 @@ service cloud.firestore {
         }
 
         function cleanFirestoreData(obj) {
+            const sanitizeValue = (val) => {
+                if (val === undefined) return undefined;
+                if (typeof val === 'number' && isNaN(val)) return 0;
+                if (val instanceof Date) return isNaN(val.getTime()) ? new Date().toISOString() : val.toISOString();
+                if (Array.isArray(val)) {
+                    return val.map(item => sanitizeValue(item)).filter(item => item !== undefined);
+                }
+                if (val && typeof val === 'object' && typeof val.toDate !== 'function') {
+                    const nested = {};
+                    for (const [nk, nv] of Object.entries(val)) {
+                        if (nk === 'dateObj') continue;
+                        const sv = sanitizeValue(nv);
+                        if (sv !== undefined) nested[nk] = sv;
+                    }
+                    return nested;
+                }
+                return val;
+            };
             const out = {};
             for (const [k, v] of Object.entries(obj || {})) {
                 if (k === 'id' || k === 'dateObj') continue;
-                if (v !== undefined) out[k] = v;
+                const sv = sanitizeValue(v);
+                if (sv !== undefined) out[k] = sv;
             }
             return out;
         }
 
         function isLocalTempId(id) {
             if (!id || typeof id !== 'string') return true;
-            return id.startsWith('veh_') || id.startsWith('vev_') || id.startsWith('vf_');
+            return id.startsWith('veh_') || id.startsWith('vev_') || id.startsWith('vf_') || id.startsWith('tmp_') || id.startsWith('tlog_');
+        }
+
+        function getSavedActiveVehicleId() {
+            try {
+                if (!currentUser || !currentUser.uid) return null;
+                return localStorage.getItem(`active_vehicle_${currentUser.uid}`) || null;
+            } catch (e) { return null; }
+        }
+
+        function setSavedActiveVehicleId(vehId) {
+            try {
+                if (!currentUser || !currentUser.uid || !vehId) return;
+                localStorage.setItem(`active_vehicle_${currentUser.uid}`, vehId);
+            } catch (e) { }
+        }
+
+        function isLegacyDefaultVehicleId(vid) {
+            if (!vid || vid === 'veh_default') return true;
+            if (currentUser && currentUser.uid && vid === 'veh_' + currentUser.uid.slice(0, 8)) return true;
+            return false;
+        }
+
+        // Striktní přiřazení události/souboru ke konkrétnímu vozidlu
+        function belongsToVehicle(rec, v) {
+            if (!rec || !v) return false;
+            if (rec.vehicleId === v.id) return true;
+            if (rec.vehicleId && !isLegacyDefaultVehicleId(rec.vehicleId)) {
+                if (allVehicles.some(x => x.id === rec.vehicleId)) return false;
+                if (rec.vehicleSpz && v.spz && rec.vehicleSpz.toUpperCase() === v.spz.toUpperCase()) return true;
+                if (rec.vehicleName && v.name && rec.vehicleName.toLowerCase() === v.name.toLowerCase()) return true;
+                return false;
+            }
+            if (rec.vehicleSpz) {
+                const bySpz = allVehicles.find(x => x.spz && x.spz.toUpperCase() === rec.vehicleSpz.toUpperCase());
+                if (bySpz) return bySpz.id === v.id;
+            }
+            if (rec.vehicleName && rec.vehicleName !== 'Moje vozidlo') {
+                const byName = allVehicles.find(x => x.name && x.name.toLowerCase() === rec.vehicleName.toLowerCase());
+                if (byName) return byName.id === v.id;
+            }
+            const isPrimary = allVehicles.length <= 1 || (allVehicles[0] && allVehicles[0].id === v.id);
+            return isPrimary;
+        }
+
+        // Automatické vyčištění kontaminovaných kmLogs mezi vozidly a duplicit z událostí
+        async function sanitizeVehiclesIsolation() {
+            if (!Array.isArray(allVehicles) || allVehicles.length === 0) return;
+            const claimedLogIds = new Set();
+            let anyChanged = false;
+
+            for (let idx = 0; idx < allVehicles.length; idx++) {
+                const v = allVehicles[idx];
+                const vehEvents = allVehicleEvents.filter(ev => belongsToVehicle(ev, v));
+                const rawLogs = Array.isArray(v.kmLogs) ? v.kmLogs : [];
+                const cleanLogs = [];
+                let removedCrossVehicleLog = false;
+                let removedDuplicateEventLog = false;
+
+                for (const l of rawLogs) {
+                    if (!l || !(parseInt(l.km) > 0)) continue;
+                    if ((l.vehicleId && l.vehicleId !== v.id) || (l.id && claimedLogIds.has(l.id))) {
+                        removedCrossVehicleLog = true;
+                        continue;
+                    }
+                    const isDupOfEvent = vehEvents.some(ev =>
+                        parseInt(ev.km) === parseInt(l.km) &&
+                        l.note === `${ev.type}: ${ev.title}`
+                    );
+                    if (isDupOfEvent) {
+                        removedDuplicateEventLog = true;
+                        continue;
+                    }
+                    const lid = l.id || ('kml_' + idx + '_' + l.km + '_' + (l.date || ''));
+                    claimedLogIds.add(lid);
+                    cleanLogs.push({
+                        ...l,
+                        id: lid,
+                        vehicleId: v.id,
+                        km: parseInt(l.km) || 0
+                    });
+                }
+
+                if (removedCrossVehicleLog || removedDuplicateEventLog || cleanLogs.length !== rawLogs.length) {
+                    v.kmLogs = cleanLogs;
+                    anyChanged = true;
+
+                    if (removedCrossVehicleLog) {
+                        const ownKms = [
+                            ...cleanLogs.map(x => parseInt(x.km) || 0),
+                            ...vehEvents.map(x => parseInt(x.km) || 0)
+                        ].filter(k => k > 0);
+                        v.currentKm = ownKms.length > 0 ? Math.max(...ownKms) : 0;
+                        v.initialKm = ownKms.length > 0 ? Math.min(...ownKms) : 0;
+                    }
+
+                    if (vehicleStorageMode === 'cloud' && !isLocalTempId(v.id)) {
+                        try {
+                            await updateDoc(doc(db, "work_projects", v.id), cleanFirestoreData({
+                                kmLogs: v.kmLogs,
+                                currentKm: v.currentKm || 0,
+                                initialKm: v.initialKm || 0
+                            }));
+                        } catch (e) { }
+                    }
+                }
+            }
+
+            if (anyChanged) {
+                saveLocalVehicles(allVehicles);
+            }
+        }
+
+        // Přesný výpočet historie kilometrů, přírůstků (delta) a celkového nájezdu pro jedno konkrétní vozidlo
+        function computeVehicleKmData(v) {
+            const vehEvents = allVehicleEvents.filter(ev => belongsToVehicle(ev, v));
+            const kmEntriesMap = new Map();
+
+            vehEvents.forEach(ev => {
+                const evKm = parseInt(ev.km) || 0;
+                if (evKm > 0) {
+                    kmEntriesMap.set(`ev_${ev.id}`, {
+                        id: ev.id,
+                        km: evKm,
+                        date: ev.date || (ev.dateObj ? ev.dateObj.toISOString().split('T')[0] : ''),
+                        time: ev.time || '',
+                        createdAt: ev.createdAt || (ev.dateObj ? ev.dateObj.toISOString() : ''),
+                        note: `${ev.type}: ${ev.title}`,
+                        isManual: false,
+                        isInitial: false
+                    });
+                }
+            });
+
+            if (Array.isArray(v.kmLogs)) {
+                v.kmLogs.forEach(l => {
+                    const lKm = parseInt(l.km) || 0;
+                    if (lKm <= 0) return;
+                    if (l.vehicleId && l.vehicleId !== v.id) return;
+                    const isDup = vehEvents.some(ev => parseInt(ev.km) === lKm && l.note === `${ev.type}: ${ev.title}`);
+                    if (isDup) return;
+
+                    const key = l.id || (`log_${l.date}_${lKm}`);
+                    kmEntriesMap.set(key, {
+                        id: l.id || key,
+                        km: lKm,
+                        date: l.date || (l.createdAt ? String(l.createdAt).split('T')[0] : ''),
+                        time: '',
+                        createdAt: typeof l.createdAt === 'string' ? l.createdAt : '',
+                        note: l.note || 'Zápis stavu km',
+                        isManual: true,
+                        isInitial: !!l.isInitial
+                    });
+                });
+            }
+
+            const initKmVal = parseInt(v.initialKm) || 0;
+            if (initKmVal > 0) {
+                const alreadyHasInit = Array.from(kmEntriesMap.values()).some(r => r.km === initKmVal);
+                if (!alreadyHasInit) {
+                    const initDate = typeof v.createdAt === 'string' ? v.createdAt.split('T')[0] : '';
+                    kmEntriesMap.set(`init_${v.id}`, {
+                        id: `init_${v.id}`,
+                        km: initKmVal,
+                        date: initDate,
+                        time: '',
+                        createdAt: '1970-01-01T00:00:00.000Z',
+                        note: 'Počáteční stav tachometru',
+                        isManual: false,
+                        isInitial: true
+                    });
+                }
+            }
+
+            const allKmRecordsAsc = Array.from(kmEntriesMap.values()).sort((a, b) => {
+                if (a.isInitial && !b.isInitial) return -1;
+                if (!a.isInitial && b.isInitial) return 1;
+                const dA = a.date || '1970-01-01';
+                const dB = b.date || '1970-01-01';
+                if (dA !== dB) return dA.localeCompare(dB);
+                const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                if (tA && tB && tA !== tB) return tA - tB;
+                return a.km - b.km;
+            });
+
+            for (let i = 0; i < allKmRecordsAsc.length; i++) {
+                if (i === 0) {
+                    allKmRecordsAsc[i].delta = 0;
+                } else {
+                    allKmRecordsAsc[i].delta = allKmRecordsAsc[i].km - allKmRecordsAsc[i - 1].km;
+                }
+            }
+
+            const maxRecordedKm = allKmRecordsAsc.reduce((max, r) => Math.max(max, r.km), 0);
+            const minRecordedKm = allKmRecordsAsc.reduce((min, r) => (min === 0 || r.km < min ? r.km : min), 0);
+            const curKmProp = parseInt(v.currentKm) || 0;
+            const displayKm = maxRecordedKm > 0 ? Math.max(curKmProp, maxRecordedKm) : curKmProp;
+
+            const startKm = initKmVal > 0
+                ? initKmVal
+                : (allKmRecordsAsc.length > 0 ? allKmRecordsAsc[0].km : displayKm);
+
+            const totalDrivenKm = (displayKm > startKm && startKm > 0) ? (displayKm - startKm) : 0;
+
+            return {
+                vehEvents,
+                allKmRecordsAsc,
+                displayKm,
+                startKm,
+                totalDrivenKm,
+                maxRecordedKm,
+                minRecordedKm
+            };
+        }
+
+        async function recalculateVehicleKmState(v) {
+            if (!v) return;
+            const vehEvents = allVehicleEvents.filter(ev => belongsToVehicle(ev, v));
+            const manualKms = (Array.isArray(v.kmLogs) ? v.kmLogs : [])
+                .filter(l => (!l.vehicleId || l.vehicleId === v.id) && parseInt(l.km) > 0)
+                .map(l => parseInt(l.km));
+            const eventKms = vehEvents
+                .filter(ev => parseInt(ev.km) > 0)
+                .map(ev => parseInt(ev.km));
+            const allKms = [...manualKms, ...eventKms];
+            const initKm = parseInt(v.initialKm) || 0;
+            if (initKm > 0) allKms.push(initKm);
+
+            v.currentKm = allKms.length > 0 ? Math.max(...allKms) : 0;
+            if (v.initialKm && v.currentKm > 0 && parseInt(v.initialKm) > v.currentKm) {
+                v.initialKm = Math.min(...allKms);
+            }
+            await saveVehicleObject(v);
         }
 
         window.initVehicleData = async () => {
             if (!currentUser) return;
 
-            // Načíst lokální data a soubory z IndexedDB ihned jako základ (cloud sync běží přes work_projects listener v init())
             if (allVehicles.length === 0) {
                 const localV = getLocalVehicles();
                 if (localV.length > 0) {
                     allVehicles = localV;
+                    const savedActive = getSavedActiveVehicleId();
                     if (!activeVehicleId || !allVehicles.some(v => v.id === activeVehicleId)) {
-                        activeVehicleId = allVehicles[0].id;
+                        activeVehicleId = (savedActive && allVehicles.some(v => v.id === savedActive))
+                            ? savedActive
+                            : allVehicles[0].id;
                     }
                 }
             }
@@ -6132,6 +6865,7 @@ service cloud.firestore {
                 allVehicleFiles = idbFiles.map(f => ({ ...f, dateObj: f.createdAt ? new Date(f.createdAt) : new Date() }));
                 allVehicleFiles.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
             }
+            await sanitizeVehiclesIsolation();
             window.renderVehicle();
         };
 
@@ -6197,6 +6931,12 @@ service cloud.firestore {
             if (allVehicles.length > 0) {
                 const found = allVehicles.find(v => v.id === activeVehicleId);
                 if (found) return found;
+                const savedId = getSavedActiveVehicleId();
+                const foundSaved = savedId ? allVehicles.find(v => v.id === savedId) : null;
+                if (foundSaved) {
+                    activeVehicleId = foundSaved.id;
+                    return foundSaved;
+                }
                 activeVehicleId = allVehicles[0].id;
                 return allVehicles[0];
             }
@@ -6207,6 +6947,7 @@ service cloud.firestore {
                 name: 'Moje vozidlo',
                 spz: '',
                 vin: '',
+                initialKm: 0,
                 currentKm: 0,
                 stkUntil: '',
                 vignetteUntil: '',
@@ -6225,17 +6966,25 @@ service cloud.firestore {
             if (!vehObj.id) vehObj.id = 'veh_' + Date.now();
             const oldId = vehObj.id;
 
+            if (Array.isArray(vehObj.kmLogs)) {
+                vehObj.kmLogs = vehObj.kmLogs.map(l => ({ ...l, vehicleId: vehObj.id }));
+            }
+
             if (vehicleStorageMode === 'cloud') {
                 try {
                     const cloudData = cleanFirestoreData(vehObj);
                     cloudData.recordType = 'vehicle';
                     cloudData.userId = currentUser.uid;
                     cloudData.updatedAt = Timestamp.now();
-                    cloudData.createdAt = Timestamp.now();
                     if (isLocalTempId(vehObj.id)) {
+                        cloudData.createdAt = Timestamp.now();
                         const docRef = await addDoc(collection(db, "work_projects"), cloudData);
                         vehObj.id = docRef.id;
+                        if (Array.isArray(vehObj.kmLogs)) {
+                            vehObj.kmLogs = vehObj.kmLogs.map(l => ({ ...l, vehicleId: vehObj.id }));
+                        }
                     } else {
+                        delete cloudData.createdAt;
                         await updateDoc(doc(db, "work_projects", vehObj.id), cloudData);
                     }
                 } catch (e) {
@@ -6245,7 +6994,17 @@ service cloud.firestore {
                 }
             }
 
+            if (oldId !== vehObj.id) {
+                allVehicleEvents.forEach(ev => {
+                    if (ev.vehicleId === oldId) ev.vehicleId = vehObj.id;
+                });
+                allVehicleFiles.forEach(f => {
+                    if (f.vehicleId === oldId) f.vehicleId = vehObj.id;
+                });
+            }
+
             activeVehicleId = vehObj.id;
+            setSavedActiveVehicleId(activeVehicleId);
             const idx = allVehicles.findIndex(v => v.id === vehObj.id || v.id === oldId);
             if (idx !== -1) {
                 allVehicles[idx] = { ...allVehicles[idx], ...vehObj };
@@ -6258,6 +7017,7 @@ service cloud.firestore {
 
         window.selectActiveVehicle = (vehId) => {
             activeVehicleId = vehId;
+            setSavedActiveVehicleId(vehId);
             window.renderVehicle();
         };
 
@@ -6266,6 +7026,7 @@ service cloud.firestore {
             const titleEl = document.getElementById('modalVehicleProfileTitle');
             if (!modal) return;
 
+            const initKmEl = document.getElementById('vehModalInitialKm');
             if (isNew) {
                 titleEl.innerHTML = "<span>➕</span><span>Přidat nové vozidlo</span>";
                 document.getElementById('vehModalId').value = 'veh_' + Date.now();
@@ -6273,6 +7034,7 @@ service cloud.firestore {
                 document.getElementById('vehModalYear').value = '';
                 document.getElementById('vehModalSpz').value = '';
                 document.getElementById('vehModalVin').value = '';
+                if (initKmEl) initKmEl.value = '';
                 document.getElementById('vehModalKm').value = '';
                 document.getElementById('vehModalEngine').value = '';
                 document.getElementById('vehModalStkDate').value = '';
@@ -6281,13 +7043,15 @@ service cloud.firestore {
                 document.getElementById('vehModalNotes').value = '';
             } else {
                 const v = getActiveVehicle();
+                const kmInfo = computeVehicleKmData(v);
                 titleEl.innerHTML = "<span>🚗</span><span>Upravit kartu vozidla</span>";
                 document.getElementById('vehModalId').value = v.id || 'veh_default';
                 document.getElementById('vehModalName').value = v.name && v.name !== 'Moje vozidlo' ? v.name : '';
                 document.getElementById('vehModalYear').value = v.year || '';
                 document.getElementById('vehModalSpz').value = v.spz || '';
                 document.getElementById('vehModalVin').value = v.vin || '';
-                document.getElementById('vehModalKm').value = v.currentKm || '';
+                if (initKmEl) initKmEl.value = kmInfo.startKm || v.initialKm || '';
+                document.getElementById('vehModalKm').value = kmInfo.displayKm || v.currentKm || '';
                 document.getElementById('vehModalEngine').value = v.engine || '';
                 document.getElementById('vehModalStkDate').value = v.stkUntil || '';
                 document.getElementById('vehModalVignetteDate').value = v.vignetteUntil || '';
@@ -6306,40 +7070,96 @@ service cloud.firestore {
 
         window.saveVehicleProfile = async () => {
             if (!currentUser) return alert("Musíte být přihlášeni.");
-            const id = document.getElementById('vehModalId').value || 'veh_default';
+            const id = document.getElementById('vehModalId').value || ('veh_' + Date.now());
             const name = document.getElementById('vehModalName').value.trim() || 'Moje vozidlo';
             const year = document.getElementById('vehModalYear').value.trim();
             const spz = document.getElementById('vehModalSpz').value.trim().toUpperCase();
             const vin = document.getElementById('vehModalVin').value.trim().toUpperCase();
-            const newKm = parseInt(document.getElementById('vehModalKm').value) || 0;
+            const initKmRaw = document.getElementById('vehModalInitialKm')?.value || '';
+            const curKmRaw = document.getElementById('vehModalKm').value || '';
+            const parsedInitKm = parseInt(initKmRaw) || 0;
+            const parsedNewKm = parseInt(curKmRaw) || 0;
             const engine = document.getElementById('vehModalEngine').value.trim();
             const stkUntil = document.getElementById('vehModalStkDate').value;
             const vignetteUntil = document.getElementById('vehModalVignetteDate').value;
             const insuranceUntil = document.getElementById('vehModalInsuranceDate').value;
             const notes = document.getElementById('vehModalNotes').value.trim();
 
-            const existing = allVehicles.find(v => v.id === id) || getActiveVehicle();
-            const kmLogs = Array.isArray(existing.kmLogs) ? [...existing.kmLogs] : [];
+            // Hledat POUZE vozidlo se shodným id (nikdy nepřebírat data z jiného vozidla!)
+            const existing = allVehicles.find(v => v.id === id) || null;
+            let kmLogs = existing && Array.isArray(existing.kmLogs)
+                ? existing.kmLogs.filter(l => !l.vehicleId || l.vehicleId === id)
+                : [];
 
-            if (newKm > 0 && newKm !== (parseInt(existing.currentKm) || 0)) {
-                kmLogs.unshift({
-                    id: 'kml_' + Date.now(),
-                    km: newKm,
-                    date: new Date().toISOString().split('T')[0],
-                    note: 'Nastavení stavu tachometru na kartě vozidla',
-                    createdAt: new Date().toISOString()
-                });
+            const todayStr = new Date().toISOString().split('T')[0];
+            let finalCurrentKm = parsedNewKm > 0 ? parsedNewKm : (parsedInitKm > 0 ? parsedInitKm : (existing ? (parseInt(existing.currentKm) || 0) : 0));
+            let finalInitialKm = parsedInitKm > 0 ? parsedInitKm : (existing && parseInt(existing.initialKm) > 0 ? parseInt(existing.initialKm) : finalCurrentKm);
+
+            if (finalInitialKm > finalCurrentKm && finalCurrentKm > 0) {
+                finalInitialKm = finalCurrentKm;
+            }
+
+            if (!existing) {
+                kmLogs = [];
+                if (finalInitialKm > 0 && finalInitialKm < finalCurrentKm) {
+                    kmLogs.push({
+                        id: 'kml_' + Date.now() + '_init',
+                        vehicleId: id,
+                        km: finalInitialKm,
+                        delta: 0,
+                        date: todayStr,
+                        note: 'Počáteční stav tachometru',
+                        isInitial: true,
+                        createdAt: new Date(Date.now() - 1000).toISOString()
+                    });
+                }
+                if (finalCurrentKm > 0) {
+                    kmLogs.unshift({
+                        id: 'kml_' + Date.now(),
+                        vehicleId: id,
+                        km: finalCurrentKm,
+                        delta: finalInitialKm > 0 && finalCurrentKm > finalInitialKm ? (finalCurrentKm - finalInitialKm) : 0,
+                        date: todayStr,
+                        note: finalCurrentKm === finalInitialKm ? 'Výchozí stav tachometru' : 'Nastavení stavu tachometru na kartě vozidla',
+                        isInitial: finalCurrentKm === finalInitialKm,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            } else {
+                const prevKm = parseInt(existing.currentKm) || 0;
+                if (parsedNewKm > 0 && parsedNewKm < prevKm) {
+                    kmLogs = kmLogs.filter(l => (parseInt(l.km) || 0) <= parsedNewKm);
+                }
+                if (parsedInitKm > 0) {
+                    const initIdx = kmLogs.findIndex(l => l.isInitial);
+                    if (initIdx !== -1) {
+                        kmLogs[initIdx] = { ...kmLogs[initIdx], km: finalInitialKm };
+                    }
+                }
+                if (parsedNewKm > 0 && parsedNewKm !== prevKm) {
+                    kmLogs.unshift({
+                        id: 'kml_' + Date.now(),
+                        vehicleId: id,
+                        km: parsedNewKm,
+                        delta: prevKm > 0 && parsedNewKm > prevKm ? (parsedNewKm - prevKm) : 0,
+                        date: todayStr,
+                        note: 'Nastavení stavu tachometru na kartě vozidla',
+                        isInitial: kmLogs.length === 0 && finalInitialKm === parsedNewKm,
+                        createdAt: new Date().toISOString()
+                    });
+                }
             }
 
             const vehObj = {
-                ...(existing.id === id ? existing : {}),
+                ...(existing || {}),
                 id,
                 userId: currentUser.uid,
                 name,
                 year,
                 spz,
                 vin,
-                currentKm: newKm > 0 ? newKm : (parseInt(existing.currentKm) || 0),
+                initialKm: finalInitialKm,
+                currentKm: finalCurrentKm,
                 engine,
                 stkUntil,
                 vignetteUntil,
@@ -6365,6 +7185,7 @@ service cloud.firestore {
             allVehicles = allVehicles.filter(x => x.id !== v.id);
             saveLocalVehicles(allVehicles);
             activeVehicleId = allVehicles.length > 0 ? allVehicles[0].id : null;
+            setSavedActiveVehicleId(activeVehicleId);
             window.renderVehicle();
         };
 
@@ -6383,7 +7204,7 @@ service cloud.firestore {
             });
         };
 
-        // Rychlý zápis aktuálního stavu km přímo na kartě vozidla
+        // Rychlý zápis aktuálního stavu km přímo na kartě aktivního vozidla
         window.quickAddVehicleKm = async () => {
             if (!currentUser) return alert("Musíte být přihlášeni.");
             const input = document.getElementById('quickKmInput');
@@ -6392,21 +7213,42 @@ service cloud.firestore {
             if (isNaN(newKm) || newKm <= 0) return alert("Zadejte prosím platný stav kilometrů (větší než 0).");
 
             const v = { ...getActiveVehicle() };
-            const prevKm = parseInt(v.currentKm) || 0;
+            const kmInfo = computeVehicleKmData(v);
+            const prevKm = kmInfo.displayKm || parseInt(v.currentKm) || 0;
+
             if (newKm < prevKm) {
-                if (!confirm(`Zadaný stav (${newKm.toLocaleString('cs-CZ')} km) je nižší než aktuální evidovaný stav (${prevKm.toLocaleString('cs-CZ')} km). Přesto uložit?`)) {
+                if (!confirm(`Zadaný stav (${newKm.toLocaleString('cs-CZ')} km) je nižší než aktuální evidovaný stav (${prevKm.toLocaleString('cs-CZ')} km) u vozidla "${v.name}". Chcete tímto opravit stav tachometru?`)) {
                     return;
                 }
             }
 
-            const kmLogs = Array.isArray(v.kmLogs) ? [...v.kmLogs] : [];
+            let kmLogs = Array.isArray(v.kmLogs)
+                ? v.kmLogs.filter(l => !l.vehicleId || l.vehicleId === v.id)
+                : [];
+
+            if (newKm < prevKm) {
+                kmLogs = kmLogs.filter(l => (parseInt(l.km) || 0) <= newKm);
+                if ((parseInt(v.initialKm) || 0) > newKm) {
+                    v.initialKm = newKm;
+                }
+            } else if (prevKm > 0 && kmLogs.length === 0 && !(parseInt(v.initialKm) > 0)) {
+                v.initialKm = prevKm;
+            }
+
             const diff = prevKm > 0 && newKm > prevKm ? newKm - prevKm : 0;
+            const isFirstRecord = prevKm === 0 && kmInfo.allKmRecordsAsc.length === 0;
+            if (isFirstRecord || !(parseInt(v.initialKm) > 0)) {
+                v.initialKm = parseInt(v.initialKm) > 0 ? Math.min(parseInt(v.initialKm), newKm) : newKm;
+            }
+
             kmLogs.unshift({
                 id: 'kml_' + Date.now(),
+                vehicleId: v.id,
                 km: newKm,
                 delta: diff,
                 date: new Date().toISOString().split('T')[0],
-                note: diff > 0 ? `Rychlý zápis km (+${diff.toLocaleString('cs-CZ')} km)` : 'Zápis stavu tachometru',
+                note: diff > 0 ? `Rychlý zápis km (+${diff.toLocaleString('cs-CZ')} km)` : (isFirstRecord ? 'Výchozí stav tachometru' : 'Zápis stavu tachometru'),
+                isInitial: isFirstRecord,
                 createdAt: new Date().toISOString()
             });
 
@@ -6418,10 +7260,32 @@ service cloud.firestore {
 
         window.deleteVehicleKmLog = async (logId) => {
             const v = { ...getActiveVehicle() };
-            if (!Array.isArray(v.kmLogs)) return;
-            if (!confirm("Opravdu smazat tento záznam stavu kilometrů z historie?")) return;
-            v.kmLogs = v.kmLogs.filter(l => l.id !== logId);
-            await saveVehicleObject(v);
+            if (!confirm("Opravdu smazat tento záznam stavu kilometrů z historie tohoto vozidla?")) return;
+            if (logId === `init_${v.id}`) {
+                v.initialKm = 0;
+            } else if (Array.isArray(v.kmLogs)) {
+                const targetLog = v.kmLogs.find(l => l.id === logId);
+                v.kmLogs = v.kmLogs.filter(l => l.id !== logId);
+                if (targetLog && targetLog.isInitial) {
+                    v.initialKm = 0;
+                }
+            }
+            await recalculateVehicleKmState(v);
+        };
+
+        window.clearVehicleEventKm = async (eventId) => {
+            const ev = allVehicleEvents.find(x => x.id === eventId);
+            if (!ev) return;
+            if (!confirm(`Odebrat stav kilometrů (${(parseInt(ev.km) || 0).toLocaleString('cs-CZ')} km) u události "${ev.title}"? (Samotná událost v servisní knížce zůstane zachována)`)) return;
+            ev.km = 0;
+            saveLocalVehicleEvents(allVehicleEvents);
+            if (vehicleStorageMode === 'cloud' && !isLocalTempId(ev.id)) {
+                try {
+                    await updateDoc(doc(db, "work_projects", ev.id), { km: 0 });
+                } catch (e) { }
+            }
+            const v = allVehicles.find(x => x.id === ev.vehicleId) || getActiveVehicle();
+            await recalculateVehicleKmState({ ...v });
         };
 
         // Rychlá změna data platnosti STK nebo Dálničky přímo z karty
@@ -6434,9 +7298,10 @@ service cloud.firestore {
 
         window.fillCurrentVehicleKmToForm = () => {
             const v = getActiveVehicle();
+            const kmInfo = computeVehicleKmData(v);
             const kmEl = document.getElementById('vehEventKm');
-            if (kmEl && v.currentKm > 0) {
-                kmEl.value = v.currentKm;
+            if (kmEl && kmInfo.displayKm > 0) {
+                kmEl.value = kmInfo.displayKm;
             }
         };
 
@@ -6520,6 +7385,9 @@ service cloud.firestore {
             const fileInput = document.getElementById('vehEventFileInput');
 
             const v = { ...getActiveVehicle() };
+            if (allVehicles.length === 0 || isLocalTempId(v.id)) {
+                await saveVehicleObject(v);
+            }
             let attachedFileId = '';
             let attachedFileName = '';
 
@@ -6559,32 +7427,15 @@ service cloud.firestore {
                 }
             }
 
-            // Aktualizace stavu km a platnosti STK/Dálničky/Pojištění na Kartě vozidla
-            let vehicleChanged = false;
-            const prevKm = parseInt(v.currentKm) || 0;
-            if (km > 0 && km >= prevKm) {
-                if (km > prevKm) {
-                    const kmLogs = Array.isArray(v.kmLogs) ? [...v.kmLogs] : [];
-                    kmLogs.unshift({
-                        id: 'kml_' + Date.now(),
-                        km: km,
-                        delta: prevKm > 0 ? (km - prevKm) : 0,
-                        date: dateVal,
-                        note: `${type}: ${title}`,
-                        createdAt: new Date().toISOString()
-                    });
-                    v.kmLogs = kmLogs;
-                }
-                v.currentKm = km;
-                vehicleChanged = true;
-            }
+            // Aktualizace platnosti STK/Dálničky/Pojištění na Kartě vozidla
             if (newValidityDate) {
-                if (type === 'STK') { v.stkUntil = newValidityDate; vehicleChanged = true; }
-                else if (type === 'Dálnička') { v.vignetteUntil = newValidityDate; vehicleChanged = true; }
-                else if (type === 'Pojištění') { v.insuranceUntil = newValidityDate; vehicleChanged = true; }
+                if (type === 'STK') { v.stkUntil = newValidityDate; }
+                else if (type === 'Dálnička') { v.vignetteUntil = newValidityDate; }
+                else if (type === 'Pojištění') { v.insuranceUntil = newValidityDate; }
             }
-            if (vehicleChanged || allVehicles.length === 0) {
-                await saveVehicleObject(v);
+            if (km > 0 && !(parseInt(v.initialKm) > 0)) {
+                const prevKm = parseInt(v.currentKm) || 0;
+                v.initialKm = prevKm > 0 ? Math.min(prevKm, km) : km;
             }
 
             // Propojení s výdaji ve Správě financí (Kategorie: Vozidlo)
@@ -6599,7 +7450,6 @@ service cloud.firestore {
             }
 
             if (syncFinance && price > 0) {
-                // Ujistit se, že "Vozidlo" je v kategoriích výdajů
                 if (!userCategories["Výdaj"].includes("Vozidlo")) {
                     userCategories["Výdaj"].push("Vozidlo");
                     saveUserCategories();
@@ -6652,7 +7502,7 @@ service cloud.firestore {
                 fileId: attachedFileId,
                 fileName: attachedFileName,
                 linkedTxId: linkedTxId,
-                createdAt: safeEvDate.toISOString(),
+                createdAt: existingEv && existingEv.createdAt ? existingEv.createdAt : new Date().toISOString(),
                 dateObj: safeEvDate
             };
 
@@ -6683,6 +7533,8 @@ service cloud.firestore {
             }
             allVehicleEvents.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
             saveLocalVehicleEvents(allVehicleEvents);
+
+            await recalculateVehicleKmState(v);
 
             window.cancelEditVehicleEvent();
             window.renderVehicle();
@@ -6752,6 +7604,8 @@ service cloud.firestore {
             }
             allVehicleEvents = allVehicleEvents.filter(x => x.id !== eventId);
             saveLocalVehicleEvents(allVehicleEvents);
+            const targetVeh = allVehicles.find(x => x.id === ev.vehicleId) || getActiveVehicle();
+            await recalculateVehicleKmState({ ...targetVeh });
             window.renderVehicle();
         };
 
@@ -6801,21 +7655,7 @@ service cloud.firestore {
             const v = { ...getActiveVehicle() };
             const dateVal = dateStr || new Date().toISOString().split('T')[0];
 
-            if (evKm > 0 && evKm > (parseInt(v.currentKm) || 0)) {
-                const prevKm = parseInt(v.currentKm) || 0;
-                const kmLogs = Array.isArray(v.kmLogs) ? [...v.kmLogs] : [];
-                kmLogs.unshift({
-                    id: 'kml_' + Date.now(),
-                    km: evKm,
-                    delta: prevKm > 0 ? (evKm - prevKm) : 0,
-                    date: dateVal,
-                    note: `${evType}: ${note || 'Výdaj vozidla'}`,
-                    createdAt: new Date().toISOString()
-                });
-                v.currentKm = evKm;
-                v.kmLogs = kmLogs;
-                await saveVehicleObject(v);
-            } else if (allVehicles.length === 0) {
+            if (allVehicles.length === 0 || isLocalTempId(v.id)) {
                 await saveVehicleObject(v);
             }
 
@@ -6832,14 +7672,14 @@ service cloud.firestore {
                 type: evType,
                 title: note || `${evType} vozidla`,
                 price: parseFloat(amount) || 0,
-                km: parseInt(evKm) || (parseInt(v.currentKm) || 0),
+                km: parseInt(evKm) || 0,
                 date: dateVal,
                 time: evTime || '',
                 note: 'Vytvořeno z finančních výdajů (Kategorie: Vozidlo)',
                 fileId: '',
                 fileName: '',
                 linkedTxId: txId,
-                createdAt: safeDateObj.toISOString(),
+                createdAt: new Date().toISOString(),
                 dateObj: safeDateObj
             };
 
@@ -6859,6 +7699,9 @@ service cloud.firestore {
             }
             allVehicleEvents.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
             saveLocalVehicleEvents(allVehicleEvents);
+            if (parseInt(evKm) > 0) {
+                await recalculateVehicleKmState(v);
+            }
             window.renderVehicle();
         };
 
@@ -7124,70 +7967,27 @@ service cloud.firestore {
             const vinEl = document.getElementById('vehCardVin');
             if (vinEl) vinEl.textContent = v.vin ? v.vin : 'Nenastaveno';
 
-            // Filtrovat události a soubory pro aktivní vozidlo (nebo bez vehicleId pokud jde o první vozidlo)
+            // Filtrovat události a soubory striktně pro aktivní vozidlo
             const isPrimaryVehicle = allVehicles.length <= 1 || (allVehicles[0] && allVehicles[0].id === v.id);
-            const vehEvents = allVehicleEvents.filter(ev => ev.vehicleId === v.id || (isPrimaryVehicle && (!ev.vehicleId || ev.vehicleId === 'veh_default')));
-            const vehFiles = allVehicleFiles.filter(f => f.vehicleId === v.id || (isPrimaryVehicle && (!f.vehicleId || f.vehicleId === 'veh_default')));
+            const vehFiles = allVehicleFiles.filter(f => belongsToVehicle(f, v));
 
-            // 3. Výpočet historie KM a aktuálního stavu tachometru
-            const kmEntriesMap = new Map();
-            if (Array.isArray(v.kmLogs)) {
-                v.kmLogs.forEach(l => {
-                    if (l.km > 0) {
-                        kmEntriesMap.set(l.id || (`log_${l.date}_${l.km}`), {
-                            id: l.id,
-                            km: parseInt(l.km) || 0,
-                            date: l.date || (l.createdAt ? l.createdAt.split('T')[0] : ''),
-                            note: l.note || 'Zápis stavu km',
-                            isManual: true
-                        });
-                    }
-                });
-            }
-            vehEvents.forEach(ev => {
-                if (ev.km > 0) {
-                    kmEntriesMap.set(`ev_${ev.id}`, {
-                        id: ev.id,
-                        km: parseInt(ev.km) || 0,
-                        date: ev.date || (ev.dateObj ? ev.dateObj.toISOString().split('T')[0] : ''),
-                        note: `${ev.type}: ${ev.title}`,
-                        isManual: false
-                    });
-                }
-            });
-
-            const allKmRecordsAsc = Array.from(kmEntriesMap.values()).sort((a, b) => {
-                const dDiff = new Date(a.date || 0) - new Date(b.date || 0);
-                if (dDiff !== 0) return dDiff;
-                return a.km - b.km;
-            });
-
-            // Spočítat delty mezi záznamy km
-            for (let i = 0; i < allKmRecordsAsc.length; i++) {
-                if (i === 0) {
-                    allKmRecordsAsc[i].delta = 0;
-                } else {
-                    const diff = allKmRecordsAsc[i].km - allKmRecordsAsc[i - 1].km;
-                    allKmRecordsAsc[i].delta = diff > 0 ? diff : 0;
-                }
-            }
-
-            const maxRecordedKm = allKmRecordsAsc.reduce((max, r) => Math.max(max, r.km), 0);
-            const displayKm = Math.max(parseInt(v.currentKm) || 0, maxRecordedKm);
-            const minRecordedKm = allKmRecordsAsc.length > 0 ? allKmRecordsAsc[0].km : displayKm;
-            const totalDrivenKm = displayKm > minRecordedKm && minRecordedKm > 0 ? (displayKm - minRecordedKm) : 0;
+            // 3. Výpočet historie KM, počátečního stavu, přírůstků a celkového nájezdu pro aktivní vozidlo
+            const kmData = computeVehicleKmData(v);
+            const vehEvents = kmData.vehEvents;
+            const allKmRecordsAsc = kmData.allKmRecordsAsc;
+            const displayKm = kmData.displayKm;
+            const startKm = kmData.startKm;
+            const totalDrivenKm = kmData.totalDrivenKm;
 
             const kmEl = document.getElementById('vehCardKm');
             if (kmEl) kmEl.textContent = `${displayKm.toLocaleString('cs-CZ')} km`;
 
             const kmSubEl = document.getElementById('vehCardKmSub');
             if (kmSubEl) {
-                if (allKmRecordsAsc.length > 0) {
-                    const lastRec = allKmRecordsAsc[allKmRecordsAsc.length - 1];
-                    const dStr = lastRec.date ? new Date(lastRec.date).toLocaleDateString('cs-CZ') : 'Dnes';
-                    kmSubEl.textContent = `Aktualizováno: ${dStr}${totalDrivenKm > 0 ? ` • Najeto +${totalDrivenKm.toLocaleString('cs-CZ')} km` : ''}`;
+                if (displayKm > 0 && totalDrivenKm > 0) {
+                    kmSubEl.textContent = `Výchozí: ${startKm.toLocaleString('cs-CZ')} km • Najeto: +${totalDrivenKm.toLocaleString('cs-CZ')} km`;
                 } else if (displayKm > 0) {
-                    kmSubEl.textContent = `Evidovaný stav tachometru`;
+                    kmSubEl.textContent = `Výchozí stav: ${startKm.toLocaleString('cs-CZ')} km • Najeto: 0 km`;
                 } else {
                     kmSubEl.textContent = `Zadejte aktuální stav km níže`;
                 }
@@ -7245,17 +8045,40 @@ service cloud.firestore {
                 }
             }
 
-            // 5. Náklady na vozidlo (z událostí + nepropojené transakce kategorie Vozidlo)
-            const vehicleFinanceTxs = allTx.filter(t => t.type === 'Výdaj' && t.category === 'Vozidlo');
+            // 5. Náklady na vozidlo (striktně oddělené pro každé vozidlo zvlášť)
+            const allCategoryVehicleTxs = allTx.filter(t => t.type === 'Výdaj' && t.category === 'Vozidlo');
             const linkedTxIds = new Set(vehEvents.map(ev => ev.linkedTxId).filter(Boolean));
+            const otherVehiclesLinkedTxIds = new Set(
+                allVehicleEvents
+                    .filter(ev => !belongsToVehicle(ev, v))
+                    .map(ev => ev.linkedTxId)
+                    .filter(Boolean)
+            );
+
+            const txBelongsToActiveVehicle = (t) => {
+                if (linkedTxIds.has(t.id)) return true;
+                if (otherVehiclesLinkedTxIds.has(t.id)) return false;
+                const noteUpper = (t.note || '').toUpperCase();
+                if (v.spz && noteUpper.includes(`[${v.spz.toUpperCase()}]`)) return true;
+                if (v.name && v.name !== 'Moje vozidlo' && noteUpper.includes(`[${v.name.toUpperCase()}]`)) return true;
+                const matchesOtherVeh = allVehicles.some(ov => {
+                    if (ov.id === v.id) return false;
+                    if (ov.spz && noteUpper.includes(`[${ov.spz.toUpperCase()}]`)) return true;
+                    if (ov.name && ov.name !== 'Moje vozidlo' && noteUpper.includes(`[${ov.name.toUpperCase()}]`)) return true;
+                    return false;
+                });
+                if (matchesOtherVeh) return false;
+                return isPrimaryVehicle;
+            };
+
+            const vehicleFinanceTxs = allCategoryVehicleTxs.filter(txBelongsToActiveVehicle);
             const unlinkedFinanceTxs = vehicleFinanceTxs.filter(t => !linkedTxIds.has(t.id));
 
             const eventsTotalCost = vehEvents.reduce((acc, ev) => acc + (parseFloat(ev.price) || 0), 0);
-            const unlinkedTotalCost = isPrimaryVehicle ? unlinkedFinanceTxs.reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0) : 0;
+            const unlinkedTotalCost = unlinkedFinanceTxs.reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0);
             const grandTotalVehicleCost = eventsTotalCost + unlinkedTotalCost;
 
-            // Náklady ve zvoleném období
-            const periodFilteredTx = (window.currentFilteredTx || allTx).filter(t => t.type === 'Výdaj' && t.category === 'Vozidlo');
+            const periodFilteredTx = (window.currentFilteredTx || allTx).filter(t => t.type === 'Výdaj' && t.category === 'Vozidlo' && txBelongsToActiveVehicle(t));
             const periodCost = periodFilteredTx.reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0);
 
             const repairsCost = vehEvents
@@ -7265,7 +8088,7 @@ service cloud.firestore {
             const totCostEl = document.getElementById('vehCardTotalCost');
             if (totCostEl) totCostEl.textContent = `${grandTotalVehicleCost.toLocaleString('cs-CZ')} Kč`;
             const perCostEl = document.getElementById('vehCardPeriodCost');
-            if (perCostEl) perCostEl.textContent = `Ve zvoleném období (Vozidlo): ${periodCost.toLocaleString('cs-CZ')} Kč`;
+            if (perCostEl) perCostEl.textContent = `Ve zvoleném období: ${periodCost.toLocaleString('cs-CZ')} Kč`;
             const subCostEl = document.getElementById('vehCardCostSub');
             if (subCostEl) {
                 const costPerKm = totalDrivenKm > 0 ? ` • ${(grandTotalVehicleCost / totalDrivenKm).toFixed(2)} Kč/km` : '';
@@ -7432,24 +8255,42 @@ service cloud.firestore {
                 }
             }
 
-            // 8. Historie stavu tachometru (KM) + Graf KM
+            // 8. Historie stavu tachometru (KM) + Graf KM (pro aktivní vozidlo)
             const kmTbody = document.getElementById('vehicleKmHistoryBody');
             if (kmTbody) {
                 kmTbody.innerHTML = '';
                 const descKmRecords = [...allKmRecordsAsc].reverse();
                 if (descKmRecords.length === 0) {
-                    kmTbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500 text-xs italic">Zatím žádné záznamy kilometrů. Zadejte stav km nahoře na kartě vozidla.</td></tr>`;
+                    kmTbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500 text-xs italic">Zatím žádné záznamy kilometrů pro toto vozidlo. Zadejte stav km nahoře na kartě vozidla.</td></tr>`;
                 } else {
-                    descKmRecords.forEach(r => {
+                    descKmRecords.forEach((r, idx) => {
                         const dStr = r.date ? new Date(r.date).toLocaleDateString('cs-CZ') : '-';
+                        const isOldest = idx === descKmRecords.length - 1;
+                        let deltaHtml = '<span class="text-slate-500 text-[10px]">Výchozí</span>';
+                        if (!isOldest) {
+                            if (r.delta > 0) {
+                                deltaHtml = `<span class="text-emerald-400">+${r.delta.toLocaleString('cs-CZ')} km</span>`;
+                            } else if (r.delta < 0) {
+                                deltaHtml = `<span class="text-amber-400">${r.delta.toLocaleString('cs-CZ')} km</span>`;
+                            } else {
+                                deltaHtml = `<span class="text-slate-500">0 km</span>`;
+                            }
+                        }
+                        const actionHtml = (r.isManual || r.isInitial)
+                            ? `<button onclick="window.deleteVehicleKmLog('${r.id}')" title="Smazat záznam km" class="text-rose-400 hover:text-rose-300">🗑️</button>`
+                            : `<div class="inline-flex items-center gap-1">
+                                <button onclick="window.editVehicleEvent('${r.id}')" title="Upravit událost" class="text-slate-400 hover:text-white">✏️</button>
+                                <button onclick="window.clearVehicleEventKm('${r.id}')" title="Odebrat stav km z události" class="text-rose-400 hover:text-rose-300">🗑️</button>
+                               </div>`;
+
                         kmTbody.innerHTML += `
                             <tr class="hover:bg-slate-800/50 transition">
                                 <td class="p-2.5 font-mono text-slate-400">${dStr}</td>
                                 <td class="p-2.5 text-right font-mono font-bold text-cyan-300">${r.km.toLocaleString('cs-CZ')} km</td>
-                                <td class="p-2.5 text-right font-mono font-semibold text-emerald-400">${r.delta > 0 ? '+' + r.delta.toLocaleString('cs-CZ') + ' km' : '-'}</td>
+                                <td class="p-2.5 text-right font-mono font-semibold">${deltaHtml}</td>
                                 <td class="p-2.5 text-slate-300 truncate max-w-[180px]" title="${escapeHtml(r.note)}">${escapeHtml(r.note)}</td>
-                                <td class="p-2.5 text-center no-print">
-                                    ${r.isManual ? `<button onclick="window.deleteVehicleKmLog('${r.id}')" title="Smazat záznam km" class="text-rose-400 hover:text-rose-300">🗑️</button>` : ''}
+                                <td class="p-2.5 text-center no-print whitespace-nowrap">
+                                    ${actionHtml}
                                 </td>
                             </tr>
                         `;
@@ -7505,7 +8346,7 @@ service cloud.firestore {
                 if (vehicleFinanceTxs.length === 0) {
                     finListEl.innerHTML = `
                         <div class="p-6 text-center text-slate-500 text-xs italic bg-slate-900/40 rounded-xl border border-slate-800">
-                            Zatím žádné výdaje v kategorii <strong>Vozidlo</strong>. Při uložení opravy vlevo se výdaj vytvoří automaticky.
+                            Zatím žádné výdaje v kategorii <strong>Vozidlo</strong> pro toto auto. Při uložení opravy vlevo se výdaj vytvoří automaticky.
                         </div>
                     `;
                 } else {
@@ -7517,776 +8358,4 @@ service cloud.firestore {
                                 <div class="min-w-0 pr-2">
                                     <div class="flex items-center gap-2">
                                         <span class="font-mono text-slate-400 text-[11px]">${dStr}</span>
-                                        ${isLinked
-                                            ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">🔗 V servisní knížce</span>`
-                                            : `<button onclick="window.importFinanceTxToVehicle('${t.id}')" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition no-print">➕ Přidat do servisní knížky</button>`
-                                        }
-                                    </div>
-                                    <div class="text-slate-200 font-medium truncate mt-0.5">${escapeHtml(t.note || 'Výdaj v kategorii Vozidlo')}</div>
-                                </div>
-                                <div class="font-mono font-bold text-rose-400 whitespace-nowrap">
-                                    -${t.amount.toLocaleString('cs-CZ')} Kč
-                                </div>
-                            </div>
-                        `;
-                    });
-                }
-            }
-
-            const costCanvas = document.getElementById('vehicleCostChart');
-            if (costCanvas && typeof Chart !== 'undefined' && isVehTabVisible) {
-                if (vehCostChartInstance) vehCostChartInstance.destroy();
-                const costByType = {};
-                vehEvents.forEach(ev => {
-                    const p = parseFloat(ev.price) || 0;
-                    if (p > 0) {
-                        const k = ev.type || 'Ostatní';
-                        costByType[k] = (costByType[k] || 0) + p;
-                    }
-                });
-                if (unlinkedTotalCost > 0) {
-                    costByType['Ostatní (Finance)'] = (costByType['Ostatní (Finance)'] || 0) + unlinkedTotalCost;
-                }
-
-                const labels = Object.keys(costByType);
-                const vals = Object.values(costByType);
-
-                vehCostChartInstance = new Chart(costCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: labels.length > 0 ? labels : ['Žádné náklady'],
-                        datasets: [{
-                            data: vals.length > 0 ? vals : [1],
-                            backgroundColor: vals.length > 0
-                                ? ['#f43f5e', '#06b6d4', '#f59e0b', '#10b981', '#6366f1', '#a855f7', '#ec4899', '#64748b']
-                                : ['#1e293b'],
-                            borderWidth: 2,
-                            borderColor: '#0f172a'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'right', labels: { color: '#cbd5e1', font: { family: 'Outfit', size: 11 } } }
-                        }
-                    }
-                });
-            }
-        };
-
-        // Export servisní knížky a karty vozidla do Excelu (.xlsx)
-        window.exportVehicleEventsXlsx = () => {
-            if (typeof XLSX === 'undefined') return alert("Knihovna XLSX není načtena.");
-            const v = getActiveVehicle();
-            const isPrimaryVehicle = allVehicles.length <= 1 || (allVehicles[0] && allVehicles[0].id === v.id);
-            const vehEvents = allVehicleEvents.filter(ev => ev.vehicleId === v.id || (isPrimaryVehicle && (!ev.vehicleId || ev.vehicleId === 'veh_default')));
-
-            const wb = XLSX.utils.book_new();
-
-            // List 1: Karta vozidla
-            const cardRows = [
-                ["KARTA VOZIDLA", ""],
-                ["Název / Model", v.name || "Moje vozidlo"],
-                ["SPZ (Registrační značka)", v.spz || "-"],
-                ["VIN kód", v.vin || "-"],
-                ["Aktuální stav km", Number(v.currentKm) || 0],
-                ["Platnost STK do", v.stkUntil || "-"],
-                ["Platnost dálniční známky do", v.vignetteUntil || "-"],
-                ["Platnost pojištění do", v.insuranceUntil || "-"],
-                ["Rok výroby", v.year || "-"],
-                ["Motorizace / Palivo", v.engine || "-"],
-                ["Poznámka", v.notes || "-"]
-            ];
-            const wsCard = XLSX.utils.aoa_to_sheet(cardRows);
-            wsCard['!cols'] = [{ wch: 28 }, { wch: 36 }];
-            XLSX.utils.book_append_sheet(wb, wsCard, "Karta vozidla");
-
-            // List 2: Servisní knížka & Události
-            const evRows = [
-                ["Datum", "Čas / Doba", "Typ události", "Popis opravy / události", "Stav km", "Cena (Kč)", "Poznámka / Díly / Servis", "Příloha"]
-            ];
-            vehEvents.forEach(ev => {
-                evRows.push([
-                    ev.date || '',
-                    ev.time || '',
-                    ev.type || '',
-                    ev.title || '',
-                    Number(ev.km) || 0,
-                    Number(ev.price) || 0,
-                    ev.note || '',
-                    ev.fileName || ''
-                ]);
-            });
-            const wsEv = XLSX.utils.aoa_to_sheet(evRows);
-            wsEv['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 32 }, { wch: 14 }, { wch: 14 }, { wch: 35 }, { wch: 24 }];
-            XLSX.utils.book_append_sheet(wb, wsEv, "Servisní knížka");
-
-            const safeSpz = (v.spz || v.name || 'vozidlo').replace(/[^a-zA-Z0-9_-]/g, '_');
-            XLSX.writeFile(wb, `karta_vozidla_${safeSpz}_${new Date().toISOString().split('T')[0]}.xlsx`);
-        };
-
-        document.getElementById('globalPeriodFilter').onchange = (e) => {
-            const customBox = document.getElementById('customDateRangeContainer');
-            if (customBox) {
-                if (e.target.value === 'custom') {
-                    customBox.classList.remove('hidden');
-                } else {
-                    customBox.classList.add('hidden');
-                }
-            }
-            render();
-            renderWork();
-            if (window.renderVehicle) window.renderVehicle();
-        };
-
-        const df = document.getElementById('filterDateFrom');
-        const dt = document.getElementById('filterDateTo');
-        if (df) df.onchange = () => { render(); renderWork(); if (window.renderVehicle) window.renderVehicle(); };
-        if (dt) dt.onchange = () => { render(); renderWork(); if (window.renderVehicle) window.renderVehicle(); };
-
-        document.getElementById('topTxCount').onchange = render;
-        window.toggleSelectAll = (src) => document.querySelectorAll('.tx-checkbox').forEach(cb => cb.checked = src.checked);
-
-        // --- EXPORTY DATABÁZE A ZÁLOH (SQL, JSON, XLSX, CSV) ---
-        document.getElementById('btnExportJson').onclick = () => {
-            if (!currentUser) return alert("Musíte být přihlášeni.");
-            const data = {
-                exportDate: new Date().toISOString(),
-                userEmail: currentUser.email,
-                categories: userCategories,
-                transactions: allTx.map(t => ({ ...t, createdAt: t.dateObj.toISOString() })),
-                btc_transactions: allBtcTx.map(t => ({ ...t, createdAt: t.dateObj.toISOString() })),
-                work_projects: allProjects.map(p => ({ ...p, createdAt: p.dateObj.toISOString() })),
-                work_logs: allWorkLogs.map(l => ({ ...l, createdAt: l.dateObj.toISOString() })),
-                vehicles: allVehicles,
-                vehicle_events: allVehicleEvents.map(ev => ({ ...ev, createdAt: ev.dateObj ? ev.dateObj.toISOString() : ev.createdAt })),
-                vehicle_files: allVehicleFiles.map(f => ({ ...f, createdAt: f.dateObj ? f.dateObj.toISOString() : f.createdAt }))
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `finance_backup_db_${new Date().toISOString().split('T')[0]}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        };
-
-        document.getElementById('btnExportSql').onclick = () => {
-            if (!currentUser) return alert("Musíte být přihlášeni.");
-            let sql = `-- Export databáze Správa financí\n-- Vygenerováno: ${new Date().toLocaleString('cs-CZ')}\n-- Uživatel: ${currentUser.email}\n\n`;
-
-            // Běžné finance
-            sql += `CREATE TABLE IF NOT EXISTS transactions (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  type VARCHAR(32),\n  category VARCHAR(64),\n  amount DECIMAL(15,2),\n  note TEXT,\n  recurring BOOLEAN,\n  created_at DATETIME\n);\n\n`;
-            allTx.forEach(t => {
-                const noteEsc = (t.note || "").replace(/'/g, "''");
-                const dateStr = t.dateObj.toISOString().slice(0, 19).replace('T', ' ');
-                sql += `INSERT INTO transactions (id, user_id, type, category, amount, note, recurring, created_at) VALUES ('${t.id}', '${currentUser.uid}', '${t.type}', '${t.category}', ${t.amount}, '${noteEsc}', ${t.recurring ? 1 : 0}, '${dateStr}');\n`;
-            });
-
-            // Bitcoin
-            sql += `\nCREATE TABLE IF NOT EXISTS btc_transactions (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  type VARCHAR(32),\n  amount_czk DECIMAL(15,2),\n  amount_coin DECIMAL(18,8),\n  created_at DATETIME\n);\n\n`;
-            allBtcTx.forEach(t => {
-                const dateStr = t.dateObj.toISOString().slice(0, 19).replace('T', ' ');
-                sql += `INSERT INTO btc_transactions (id, user_id, type, amount_czk, amount_coin, created_at) VALUES ('${t.id}', '${currentUser.uid}', '${t.type}', ${t.amountCzk}, ${t.amountCoin}, '${dateStr}');\n`;
-            });
-
-            // Projekty
-            sql += `\nCREATE TABLE IF NOT EXISTS work_projects (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  name VARCHAR(128),\n  client VARCHAR(128),\n  hourly_rate DECIMAL(15,2),\n  status VARCHAR(32),\n  color VARCHAR(32),\n  description TEXT,\n  notes JSON,\n  created_at DATETIME\n);\n\n`;
-            allProjects.forEach(p => {
-                const nameEsc = (p.name || "").replace(/'/g, "''");
-                const clientEsc = (p.client || "").replace(/'/g, "''");
-                const descEsc = (p.description || "").replace(/'/g, "''");
-                const notesEsc = JSON.stringify(p.notes || []).replace(/'/g, "''");
-                const dateStr = p.dateObj.toISOString().slice(0, 19).replace('T', ' ');
-                sql += `INSERT INTO work_projects (id, user_id, name, client, hourly_rate, status, color, description, notes, created_at) VALUES ('${p.id}', '${currentUser.uid}', '${nameEsc}', '${clientEsc}', ${p.hourlyRate || 0}, '${p.status || 'active'}', '${p.color || 'indigo'}', '${descEsc}', '${notesEsc}', '${dateStr}');\n`;
-            });
-
-            // Odpracované hodiny
-            sql += `\nCREATE TABLE IF NOT EXISTS work_logs (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  project_id VARCHAR(64),\n  project_name VARCHAR(128),\n  hours DECIMAL(8,2),\n  hourly_rate DECIMAL(15,2),\n  description TEXT,\n  is_billed BOOLEAN,\n  date VARCHAR(32),\n  time_from VARCHAR(16),\n  time_to VARCHAR(16),\n  created_at DATETIME\n);\n\n`;
-            allWorkLogs.forEach(l => {
-                const pNameEsc = (l.projectName || "").replace(/'/g, "''");
-                const descEsc = (l.description || "").replace(/'/g, "''");
-                const dateStr = l.dateObj.toISOString().slice(0, 19).replace('T', ' ');
-                sql += `INSERT INTO work_logs (id, user_id, project_id, project_name, hours, hourly_rate, description, is_billed, date, time_from, time_to, created_at) VALUES ('${l.id}', '${currentUser.uid}', '${l.projectId || ''}', '${pNameEsc}', ${l.hours || 0}, ${l.hourlyRate || 0}, '${descEsc}', ${l.isBilled ? 1 : 0}, '${l.date || ''}', '${l.timeFrom || ''}', '${l.timeTo || ''}', '${dateStr}');\n`;
-            });
-
-            // Vozidla a servisní knížka
-            sql += `\nCREATE TABLE IF NOT EXISTS vehicles (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  name VARCHAR(128),\n  spz VARCHAR(32),\n  vin VARCHAR(64),\n  current_km INT,\n  stk_until VARCHAR(32),\n  vignette_until VARCHAR(32)\n);\n\n`;
-            allVehicles.forEach(v => {
-                const nameEsc = (v.name || "").replace(/'/g, "''");
-                const spzEsc = (v.spz || "").replace(/'/g, "''");
-                const vinEsc = (v.vin || "").replace(/'/g, "''");
-                sql += `INSERT INTO vehicles (id, user_id, name, spz, vin, current_km, stk_until, vignette_until) VALUES ('${v.id}', '${currentUser.uid}', '${nameEsc}', '${spzEsc}', '${vinEsc}', ${v.currentKm || 0}, '${v.stkUntil || ''}', '${v.vignetteUntil || ''}');\n`;
-            });
-
-            sql += `\nCREATE TABLE IF NOT EXISTS vehicle_events (\n  id VARCHAR(64) PRIMARY KEY,\n  user_id VARCHAR(64),\n  vehicle_id VARCHAR(64),\n  type VARCHAR(64),\n  title VARCHAR(255),\n  price DECIMAL(15,2),\n  km INT,\n  date VARCHAR(32),\n  time VARCHAR(64),\n  note TEXT\n);\n\n`;
-            allVehicleEvents.forEach(ev => {
-                const titleEsc = (ev.title || "").replace(/'/g, "''");
-                const noteEsc = (ev.note || "").replace(/'/g, "''");
-                sql += `INSERT INTO vehicle_events (id, user_id, vehicle_id, type, title, price, km, date, time, note) VALUES ('${ev.id}', '${currentUser.uid}', '${ev.vehicleId || ''}', '${ev.type || ''}', '${titleEsc}', ${ev.price || 0}, ${ev.km || 0}, '${ev.date || ''}', '${(ev.time || '').replace(/'/g, "''")}', '${noteEsc}');\n`;
-            });
-
-            const blob = new Blob([sql], { type: 'text/sql' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `finance_database_dump_${new Date().toISOString().split('T')[0]}.sql`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        };
-
-        document.getElementById('btnExportCsv').onclick = () => {
-            if (!currentUser) return alert("Musíte být přihlášeni.");
-            let csv = "Datum;Typ;Kategorie;Částka (Kč);Poznámka;Opakovat měsíčně\n";
-            allTx.forEach(t => {
-                const noteEsc = (t.note || "").replace(/"/g, '""');
-                const dateStr = t.dateObj.toLocaleDateString('cs-CZ');
-                csv += `"${dateStr}";"${t.type}";"${t.category}";"${t.amount}";"${noteEsc}";"${t.recurring ? 'Ano' : 'Ne'}"\n`;
-            });
-            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `finance_export_${new Date().toISOString().split('T')[0]}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        };
-
-        // --- EXPORT DO EXCELU (.XLSX) ---
-        window.exportTransactionsXlsx = (onlyFiltered = false) => {
-            if (typeof XLSX === 'undefined') {
-                return alert("Knihovna pro export do Excelu (XLSX) se ještě nenačetla. Zkontrolujte připojení k internetu.");
-            }
-            const filter = document.getElementById('globalPeriodFilter') ? document.getElementById('globalPeriodFilter').value : 'all';
-            const txList = onlyFiltered ? (window.currentFilteredTx || allTx) : allTx;
-            if (!txList || !txList.length) {
-                return alert("Zatím nejsou k dispozici žádné transakce k exportu.");
-            }
-
-            const rows = [
-                ["Datum", "Typ", "Kategorie", "Částka (Kč)", "Měna", "Poznámka", "Trvalá platba"]
-            ];
-
-            txList.forEach(t => {
-                const dateStr = t.dateObj ? t.dateObj.toLocaleDateString('cs-CZ') : '';
-                rows.push([
-                    dateStr,
-                    t.type || '',
-                    t.category || '',
-                    Number(t.amount) || 0,
-                    "CZK",
-                    t.note || '',
-                    t.recurring ? "Ano" : "Ne"
-                ]);
-            });
-
-            const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws['!cols'] = [
-                { wch: 14 },
-                { wch: 12 },
-                { wch: 20 },
-                { wch: 15 },
-                { wch: 8 },
-                { wch: 32 },
-                { wch: 16 }
-            ];
-
-            const wb = XLSX.utils.book_new();
-            const sheetName = onlyFiltered ? "Výběr transakcí" : "Historie transakcí";
-            XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-            const nowD = new Date().toISOString().split('T')[0];
-            const filename = onlyFiltered
-                ? `finance_transakce_${filter}_${nowD}.xlsx`
-                : `finance_transakce_kompletni_historie_${nowD}.xlsx`;
-
-            XLSX.writeFile(wb, filename);
-        };
-
-        // --- SPRÁVA KATEGORIÍ (DATA/DB) ---
-        window.renderCategoryManager = () => {
-            const expList = document.getElementById('expenseCategoriesList');
-            const incList = document.getElementById('incomeCategoriesList');
-            const expBadge = document.getElementById('expenseCategoryCountBadge');
-            const incBadge = document.getElementById('incomeCategoryCountBadge');
-            if (!expList || !incList) return;
-
-            const expCats = (userCategories && userCategories['Výdaj']) ? userCategories['Výdaj'] : [];
-            const incCats = (userCategories && userCategories['Příjem']) ? userCategories['Příjem'] : [];
-
-            if (expBadge) expBadge.textContent = `${expCats.length} kategorií`;
-            if (incBadge) incBadge.textContent = `${incCats.length} kategorií`;
-
-            expList.innerHTML = expCats.length === 0 ? '<div class="text-xs text-slate-500 py-3 text-center italic">Žádné kategorie výdajů</div>' : '';
-            expCats.forEach(cat => {
-                const count = allTx.filter(t => t.type === 'Výdaj' && t.category === cat).length;
-                const row = document.createElement('div');
-                row.className = "flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition";
-                row.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0 pr-2">
-                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></span>
-                        <span class="text-xs font-semibold text-white truncate">${escapeHtml(cat)}</span>
-                        <span class="text-[10px] text-slate-500 font-mono flex-shrink-0">(${count})</span>
-                    </div>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                        <button onclick="window.editCategory('Výdaj', '${escapeHtml(cat)}')" title="Přejmenovat kategorii" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-blue-400 text-xs transition">
-                            ✏️
-                        </button>
-                        <button onclick="window.deleteCategory('Výdaj', '${escapeHtml(cat)}')" title="Smazat kategorii" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-slate-400 hover:text-rose-400 text-xs transition">
-                            🗑️
-                        </button>
-                    </div>
-                `;
-                expList.appendChild(row);
-            });
-
-            incList.innerHTML = incCats.length === 0 ? '<div class="text-xs text-slate-500 py-3 text-center italic">Žádné kategorie příjmů</div>' : '';
-            incCats.forEach(cat => {
-                const count = allTx.filter(t => t.type === 'Příjem' && t.category === cat).length;
-                const row = document.createElement('div');
-                row.className = "flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition";
-                row.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0 pr-2">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
-                        <span class="text-xs font-semibold text-white truncate">${escapeHtml(cat)}</span>
-                        <span class="text-[10px] text-slate-500 font-mono flex-shrink-0">(${count})</span>
-                    </div>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                        <button onclick="window.editCategory('Příjem', '${escapeHtml(cat)}')" title="Přejmenovat kategorii" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-blue-400 text-xs transition">
-                            ✏️
-                        </button>
-                        <button onclick="window.deleteCategory('Příjem', '${escapeHtml(cat)}')" title="Smazat kategorii" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-slate-400 hover:text-rose-400 text-xs transition">
-                            🗑️
-                        </button>
-                    </div>
-                `;
-                incList.appendChild(row);
-            });
-        };
-
-        window.addCategory = (type) => {
-            const inputId = type === 'Výdaj' ? 'newExpenseCatInput' : 'newIncomeCatInput';
-            const input = document.getElementById(inputId);
-            if (!input) return;
-            const val = input.value.trim();
-            if (!val) return alert("Zadejte prosím název kategorie.");
-            if (val === "__custom__") return alert("Tento název je rezervován systémem.");
-
-            if (!userCategories[type]) userCategories[type] = [];
-            if (userCategories[type].some(c => c.toLowerCase() === val.toLowerCase())) {
-                return alert(`Kategorie "${val}" již v ${type === 'Výdaj' ? 'výdajích' : 'příjmech'} existuje.`);
-            }
-
-            userCategories[type].push(val);
-            saveUserCategories();
-            input.value = "";
-            input.focus();
-        };
-
-        window.editCategory = async (type, oldName) => {
-            const newName = prompt(`Zadejte nový název pro kategorii "${oldName}":`, oldName);
-            if (!newName) return;
-            const trimmed = newName.trim();
-            if (!trimmed || trimmed === oldName) return;
-
-            if (userCategories[type].some(c => c.toLowerCase() === trimmed.toLowerCase() && c.toLowerCase() !== oldName.toLowerCase())) {
-                return alert(`Kategorie "${trimmed}" již existuje.`);
-            }
-
-            const idx = userCategories[type].indexOf(oldName);
-            if (idx !== -1) {
-                userCategories[type][idx] = trimmed;
-            }
-
-            const matchingTx = allTx.filter(t => t.type === type && t.category === oldName);
-            if (matchingTx.length > 0) {
-                if (confirm(`Chcete přejmenovat kategorii "${oldName}" na "${trimmed}" také u všech ${matchingTx.length} existujících transakcí?`)) {
-                    for (const t of matchingTx) {
-                        t.category = trimmed;
-                        if (t.id && db) {
-                            try {
-                                await updateDoc(doc(db, "transactions", t.id), { category: trimmed });
-                            } catch (e) { }
-                        }
-                    }
-                }
-            }
-
-            saveUserCategories();
-            render();
-        };
-
-        window.deleteCategory = (type, catName) => {
-            if (userCategories[type].length <= 1) {
-                return alert("V seznamu musí zůstat alespoň jedna kategorie.");
-            }
-            const matchingCount = allTx.filter(t => t.type === type && t.category === catName).length;
-            const msg = matchingCount > 0
-                ? `Kategorii "${catName}" má přiřazeno ${matchingCount} transakcí. Smazáním bude odebrána pouze z nabídky pro nové transakce, v historii zůstane zachována.\n\nOpravdu smazat ze seznamu?`
-                : `Opravdu chcete smazat kategorii "${catName}"?`;
-
-            if (!confirm(msg)) return;
-
-            userCategories[type] = userCategories[type].filter(c => c !== catName);
-            saveUserCategories();
-        };
-
-        window.resetCategoriesToDefault = () => {
-            if (!confirm("Opravdu chcete obnovit výchozí seznam kategorií pro příjmy i výdaje?")) return;
-            userCategories = {
-                "Výdaj": [...defaultCategories["Výdaj"]],
-                "Příjem": [...defaultCategories["Příjem"]]
-            };
-            saveUserCategories();
-        };
-
-        // --- IMPORT Z JSON / ZÁLOHY ---
-        document.getElementById('btnImport').onclick = () => {
-            const fileInput = document.getElementById('importFile');
-            if (!fileInput.files.length) return alert("Vyberte prosím soubor s JSON zálohou.");
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    let txCount = 0, btcCount = 0, projCount = 0, workCount = 0, vehCount = 0, vehEvCount = 0;
-
-                    if (data.transactions && Array.isArray(data.transactions)) {
-                        for (const tx of data.transactions) {
-                            let d = tx.createdAt ? new Date(tx.createdAt) : new Date();
-                            await addDoc(collection(db, "transactions"), {
-                                userId: currentUser.uid,
-                                type: tx.type || "Výdaj",
-                                category: tx.category || "Ostatní",
-                                amount: parseFloat(tx.amount) || 0,
-                                note: tx.note || "",
-                                recurring: !!tx.recurring,
-                                createdAt: Timestamp.fromDate(d)
-                            });
-                            txCount++;
-                        }
-                        if (data.btc_transactions && Array.isArray(data.btc_transactions)) {
-                            for (const tx of data.btc_transactions) {
-                                let d = tx.createdAt ? new Date(tx.createdAt) : new Date();
-                                await addDoc(collection(db, "btc_transactions"), {
-                                    userId: currentUser.uid,
-                                    type: tx.type || "Nákup",
-                                    amountCzk: parseFloat(tx.amountCzk) || 0,
-                                    amountCoin: parseFloat(tx.amountCoin) || 0,
-                                    createdAt: Timestamp.fromDate(d)
-                                });
-                                btcCount++;
-                            }
-                        }
-                        if (data.work_projects && Array.isArray(data.work_projects)) {
-                            for (const p of data.work_projects) {
-                                let d = p.createdAt ? new Date(p.createdAt) : new Date();
-                                const pData = {
-                                    userId: currentUser.uid,
-                                    name: p.name || "Bez názvu",
-                                    client: p.client || "",
-                                    hourlyRate: parseFloat(p.hourlyRate) || 0,
-                                    status: p.status || "active",
-                                    color: p.color || "indigo",
-                                    description: p.description || "",
-                                    notes: Array.isArray(p.notes) ? p.notes : [],
-                                    createdAt: Timestamp.fromDate(d)
-                                };
-                                if (workStorageMode === 'cloud') {
-                                    try {
-                                        await addDoc(collection(db, "work_projects"), pData);
-                                        projCount++;
-                                    } catch (err) {
-                                        workStorageMode = 'local';
-                                        updateWorkStorageNotice(true);
-                                        allProjects.push({ ...pData, id: p.id || ('wp_' + Date.now() + '_' + projCount), dateObj: d });
-                                        projCount++;
-                                    }
-                                } else {
-                                    allProjects.push({ ...pData, id: p.id || ('wp_' + Date.now() + '_' + projCount), dateObj: d });
-                                    projCount++;
-                                }
-                            }
-                            if (workStorageMode === 'local') {
-                                saveLocalProjects(allProjects);
-                                renderWork();
-                            }
-                        }
-                        if (data.work_logs && Array.isArray(data.work_logs)) {
-                            for (const l of data.work_logs) {
-                                let d = l.createdAt ? new Date(l.createdAt) : new Date();
-                                const lData = {
-                                    userId: currentUser.uid,
-                                    projectId: l.projectId || "",
-                                    projectName: l.projectName || "Obecné",
-                                    hours: parseFloat(l.hours) || 0,
-                                    hourlyRate: parseFloat(l.hourlyRate) || 0,
-                                    description: l.description || "",
-                                    isBilled: !!l.isBilled,
-                                    date: l.date || d.toISOString().split('T')[0],
-                                    timeFrom: l.timeFrom || "",
-                                    timeTo: l.timeTo || "",
-                                    createdAt: Timestamp.fromDate(d)
-                                };
-                                if (workStorageMode === 'cloud') {
-                                    try {
-                                        await addDoc(collection(db, "work_logs"), lData);
-                                        workCount++;
-                                    } catch (err) {
-                                        workStorageMode = 'local';
-                                        updateWorkStorageNotice(true);
-                                        allWorkLogs.push({ ...lData, id: l.id || ('wl_' + Date.now() + '_' + workCount), dateObj: d });
-                                        workCount++;
-                                    }
-                                } else {
-                                    allWorkLogs.push({ ...lData, id: l.id || ('wl_' + Date.now() + '_' + workCount), dateObj: d });
-                                    workCount++;
-                                }
-                            }
-                            if (workStorageMode === 'local') {
-                                saveLocalWorkLogs(allWorkLogs);
-                                renderWork();
-                            }
-                        }
-                        if (data.categories && typeof data.categories === 'object') {
-                            if (Array.isArray(data.categories['Výdaj']) && Array.isArray(data.categories['Příjem'])) {
-                                userCategories = data.categories;
-                                saveUserCategories();
-                            }
-                        }
-                        if (data.vehicles && Array.isArray(data.vehicles)) {
-                            for (const v of data.vehicles) {
-                                const vData = {
-                                    ...v,
-                                    id: v.id || ('veh_' + Date.now() + '_' + vehCount),
-                                    userId: currentUser.uid
-                                };
-                                await saveVehicleObject(vData);
-                                vehCount++;
-                            }
-                        }
-                        if (data.vehicle_events && Array.isArray(data.vehicle_events)) {
-                            for (const ev of data.vehicle_events) {
-                                let evId = ev.id || ('vev_' + Date.now() + '_' + vehEvCount);
-                                const parsedD = ev.createdAt ? new Date(ev.createdAt) : (ev.date ? new Date(ev.date) : new Date());
-                                const d = !isNaN(parsedD.getTime()) ? parsedD : new Date();
-                                const evData = {
-                                    ...ev,
-                                    id: evId,
-                                    recordType: 'vehicle_event',
-                                    userId: currentUser.uid,
-                                    createdAt: d.toISOString(),
-                                    dateObj: d
-                                };
-                                if (vehicleStorageMode === 'cloud') {
-                                    try {
-                                        const evCloud = cleanFirestoreData(evData);
-                                        evCloud.recordType = 'vehicle_event';
-                                        evCloud.createdAt = Timestamp.fromDate(d);
-                                        const docRef = await addDoc(collection(db, "work_projects"), evCloud);
-                                        evId = docRef.id;
-                                        evData.id = docRef.id;
-                                    } catch (e) {
-                                        vehicleStorageMode = 'local';
-                                        updateVehicleStorageNotice(true);
-                                    }
-                                }
-                                const idx = allVehicleEvents.findIndex(x => x.id === evId);
-                                if (idx !== -1) allVehicleEvents[idx] = evData;
-                                else allVehicleEvents.push(evData);
-                                vehEvCount++;
-                            }
-                            saveLocalVehicleEvents(allVehicleEvents);
-                        }
-                        if (data.vehicle_files && Array.isArray(data.vehicle_files)) {
-                            for (const f of data.vehicle_files) {
-                                const fId = f.id || ('vf_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4));
-                                const d = f.createdAt ? new Date(f.createdAt) : new Date();
-                                const fDoc = {
-                                    ...f,
-                                    id: fId,
-                                    userId: currentUser.uid,
-                                    createdAt: d.toISOString(),
-                                    dateObj: d
-                                };
-                                await saveFileToIdb(fDoc);
-                                const idx = allVehicleFiles.findIndex(x => x.id === fId);
-                                if (idx !== -1) allVehicleFiles[idx] = fDoc;
-                                else allVehicleFiles.push(fDoc);
-                            }
-                        }
-                        if (window.renderVehicle) window.renderVehicle();
-                        alert(`DB Import úspěšný!\nNačteno:\n• ${txCount} běžných transakcí\n• ${btcCount} BTC záznamů\n• ${projCount} projektů\n• ${workCount} záznamů odpracovaných hodin\n• ${vehCount} vozidel a ${vehEvCount} záznamů servisní knížky.`);
-                    } else if (Array.isArray(data)) {
-                        for (const tx of data) {
-                            let d = new Date();
-                            if (tx.date) { const p = tx.date.split('.'); d = new Date(p[2], p[1] - 1, p[0]); }
-                            else if (tx.createdAt) { d = new Date(tx.createdAt); }
-                            await addDoc(collection(db, "transactions"), {
-                                userId: currentUser.uid,
-                                type: tx.type || "Výdaj",
-                                category: tx.category || "Ostatní",
-                                amount: parseFloat(tx.amount) || 0,
-                                note: tx.note || "",
-                                recurring: tx.recurring === "Ano" || tx.recurring === true,
-                                createdAt: Timestamp.fromDate(d)
-                            });
-                            txCount++;
-                        }
-                        alert(`Import dokončen! Načteno ${txCount} transakcí.`);
-                    } else {
-                        alert("Neplatný formát záložního souboru.");
-                        return;
-                    }
-                    switchTab('overview');
-                } catch (err) { alert("Chyba při importu: " + err.message); }
-            };
-            reader.readAsText(fileInput.files[0]);
-        };
-
-        // --- BTC LOGIKA ---
-        window.fetchBtcPrice = async () => {
-            try {
-                const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=czk');
-                const data = await res.json();
-                if (data.bitcoin && data.bitcoin.czk) {
-                    currentBtcPriceCzk = data.bitcoin.czk;
-                    const btcRateEl = document.getElementById('btc-current-rate');
-                    if (btcRateEl) btcRateEl.textContent = currentBtcPriceCzk.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-                    renderBtc();
-                }
-            } catch (e) { console.error("Chyba při stahování ceny BTC:", e); }
-        };
-
-        window.fetchBtcChart = async (days) => {
-            try {
-                const res = await fetch(`https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=czk&days=${days}`);
-                const data = await res.json();
-                const labels = data.prices.map(p => {
-                    const d = new Date(p[0]);
-                    if (days == 1) return d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
-                    if (days == 365) return d.toLocaleDateString('cs-CZ', { month: 'short', year: 'numeric' });
-                    return d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' });
-                });
-                const values = data.prices.map(p => p[1]);
-
-                if (btcChartInstance) btcChartInstance.destroy();
-                btcChartInstance = new Chart(document.getElementById('btcChart'), {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: 'Cena BTC (Kč)',
-                            data: values,
-                            borderColor: '#f97316',
-                            backgroundColor: 'rgba(249, 115, 22, 0.15)',
-                            borderWidth: 2,
-                            fill: true,
-                            pointRadius: 0,
-                            pointHoverRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            x: { grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', maxTicksLimit: 8, font: { family: 'JetBrains Mono' } } },
-                            y: { grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono' } } }
-                        },
-                        plugins: { legend: { display: false } },
-                        interaction: { intersect: false, mode: 'index' }
-                    }
-                });
-            } catch (e) { console.error("Chyba při stahování grafu BTC:", e); }
-        };
-
-        document.getElementById('btcChartPeriod').onchange = (e) => fetchBtcChart(e.target.value);
-
-        window.updateCalculator = () => {
-            const customRateInput = document.getElementById('btcCalcRate');
-            if (!customRateInput) return;
-            const customRate = parseFloat(customRateInput.value);
-            const valEl = document.getElementById('btcCalcValue');
-            const profEl = document.getElementById('btcCalcProfit');
-
-            if (isNaN(customRate) || customRate <= 0) {
-                valEl.textContent = "0 Kč"; profEl.textContent = "0 Kč"; profEl.className = "font-mono font-bold text-slate-300";
-                return;
-            }
-            const potentialValue = globalTotalBtc * customRate;
-            const potentialProfit = potentialValue - globalTotalCzk;
-            valEl.textContent = potentialValue.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-            profEl.textContent = potentialProfit.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-            profEl.className = `font-mono font-bold ${potentialProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        };
-        document.getElementById('btcCalcRate').addEventListener('input', updateCalculator);
-
-        document.getElementById('btnAddBtc').onclick = async () => {
-            const type = document.getElementById('btcType').value;
-            const amountCzk = parseFloat(document.getElementById('btcAmountCzk').value) || 0;
-            const amountCoin = parseFloat(document.getElementById('btcAmountCoin').value) || 0;
-            const txDate = new Date(document.getElementById('btcDateInput').value);
-            if (amountCzk <= 0 || amountCoin <= 0) return alert("Zadejte platné částky větší než nula.");
-            await addDoc(collection(db, "btc_transactions"), { userId: currentUser.uid, type: type, amountCzk: amountCzk, amountCoin: amountCoin, createdAt: Timestamp.fromDate(txDate) });
-            document.getElementById('btcAmountCzk').value = ""; document.getElementById('btcAmountCoin').value = "";
-        };
-
-        window.deleteBtcTx = async (id) => { if (confirm("Opravdu smazat tento záznam?")) await deleteDoc(doc(db, "btc_transactions", id)); };
-
-        window.renderBtc = () => {
-            let totalCzk = 0, totalBtc = 0;
-            const tbody = document.getElementById('btcTableBody');
-            if (tbody) {
-                tbody.innerHTML = "";
-                allBtcTx.forEach(t => {
-                    const isBuy = t.type === "Nákup";
-                    if (isBuy) { totalCzk += t.amountCzk; totalBtc += t.amountCoin; } else { totalCzk -= t.amountCzk; totalBtc -= t.amountCoin; }
-                    tbody.innerHTML += `<tr class="hover:bg-slate-800/60 transition-colors">
-                        <td class="p-3 text-slate-400 text-xs font-mono">${t.dateObj.toLocaleDateString('cs-CZ')}</td>
-                        <td class="p-3 font-medium ${isBuy ? 'text-emerald-400' : 'text-rose-400'}">${t.type}</td>
-                        <td class="p-3 text-right font-mono font-bold text-slate-200">${t.amountCzk.toLocaleString('cs-CZ')} Kč</td>
-                        <td class="p-3 text-right font-mono font-bold text-orange-400">${t.amountCoin.toFixed(8)}</td>
-                        <td class="p-3 text-center no-print"><button onclick="deleteBtcTx('${t.id}')" title="Smazat" class="p-1 hover:bg-rose-950/40 rounded-lg text-rose-500 hover:text-rose-400 transition">🗑️</button></td>
-                    </tr>`;
-                });
-            } else {
-                allBtcTx.forEach(t => {
-                    if (t.type === "Nákup") { totalCzk += t.amountCzk; totalBtc += t.amountCoin; } else { totalCzk -= t.amountCzk; totalBtc -= t.amountCoin; }
-                });
-            }
-            globalTotalBtc = totalBtc; globalTotalCzk = totalCzk;
-            const currentValue = totalBtc * currentBtcPriceCzk; const profit = currentValue - totalCzk;
-
-            const btcTotalCzkEl = document.getElementById('btc-total-czk');
-            if (btcTotalCzkEl) btcTotalCzkEl.textContent = totalCzk.toLocaleString('cs-CZ') + " Kč";
-            const btcTotalAmountEl = document.getElementById('btc-total-amount');
-            if (btcTotalAmountEl) btcTotalAmountEl.textContent = totalBtc.toFixed(8);
-            const btcCurrentValEl = document.getElementById('btc-current-value');
-            if (btcCurrentValEl) btcCurrentValEl.textContent = currentValue.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-            const profitEl = document.getElementById('btc-profit');
-            if (profitEl) {
-                profitEl.textContent = profit.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-                profitEl.className = `text-lg md:text-xl font-mono font-bold ${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1`;
-            }
-            updateCalculator();
-
-            // Aktualizace přehledového okénka BTC na hlavní záložce (tab-overview)
-            const overviewBtcVal = document.getElementById('overview-btc-value');
-            const overviewBtcRate = document.getElementById('overview-btc-rate');
-            if (overviewBtcVal) overviewBtcVal.textContent = currentValue.toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + " Kč";
-            if (overviewBtcRate) {
-                const rateStr = currentBtcPriceCzk.toLocaleString('cs-CZ', { maximumFractionDigits: 0 });
-                overviewBtcRate.innerHTML = `<span class="text-yellow-400 font-bold">Kurz: ${rateStr} Kč</span> • <span class="text-orange-300 font-bold">${totalBtc.toFixed(4)} BTC</span>`;
-            }
-        };
-
-    </script>
-</body>
-
-</html>
+... [truncated for diff preview]
