@@ -1915,21 +1915,6 @@
         <!-- TAB: TEMPTATIONS (KARTA POKUŠENÍ, VÝDRŽ VE DNECH, LOGOVÁNÍ SELHÁNÍ & STATISTIKY) -->
         <div id="tab-temptations" class="tab-content hidden space-y-6 sm:space-y-8 w-full">
 
-            <!-- Notice při lokálním úložišti -->
-            <div id="temptationStorageNotice"
-                class="hidden bg-amber-950/40 border border-amber-500/40 p-4 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs animate-fadeIn no-print">
-                <div class="flex items-center gap-3 text-amber-300">
-                    <span class="text-xl">⚠️</span>
-                    <div>
-                        <span class="font-bold text-amber-200">Lokální úložiště pokušení aktivní:</span> Vaše pokušení, série výdrže a historie selhání jsou bezpečně uloženy v prohlížeči a zahrnuty v zálohách.
-                    </div>
-                </div>
-                <button onclick="window.syncTemptationsToCloud()"
-                    class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold border border-emerald-500/40 whitespace-nowrap transition text-xs shadow-sm flex items-center gap-1.5">
-                    <span>🔄</span><span>Synchronizovat do cloudu</span>
-                </button>
-            </div>
-
             <!-- HERO & 4 KPI KARTY POKUŠENÍ A VÝDRŽE -->
             <div class="glass-card p-5 sm:p-7 rounded-3xl border border-purple-500/30 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-purple-950/25 shadow-2xl relative overflow-hidden">
                 <div class="absolute -top-24 -right-24 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -4321,24 +4306,59 @@ service cloud.firestore {
                 allVehicleFiles = Array.from(mapById.values());
                 allVehicleFiles.sort((a, b) => (b.dateObj || 0) - (a.dateObj || 0));
 
-                // Aktualizace pokušení a záznamů selhání z cloudu
-                if (cloudTemptations.length > 0 || (typeof getLocalTemptations === 'function' && getLocalTemptations().length === 0)) {
-                    allTemptations = cloudTemptations;
-                    if (typeof saveLocalTemptations === 'function') {
-                        saveLocalTemptations(allTemptations.map(t => ({ ...t, createdAt: t.dateObj ? t.dateObj.toISOString() : new Date().toISOString() })));
+                // Aktualizace pokušení a záznamů selhání přímo z Firebase Firestore
+                // Pokud v prohlížeči zůstala stará lokální data, jednorázově je nahrajeme do Firestore a z prohlížeče smažeme
+                const legacyLocalT = (() => {
+                    try {
+                        const raw = localStorage.getItem(`temptations_${currentUser.uid}`);
+                        return raw ? JSON.parse(raw) : [];
+                    } catch (e) { return []; }
+                })();
+                const legacyLocalL = (() => {
+                    try {
+                        const raw = localStorage.getItem(`temptation_logs_${currentUser.uid}`);
+                        return raw ? JSON.parse(raw) : [];
+                    } catch (e) { return []; }
+                })();
+
+                if (legacyLocalT.length > 0 || legacyLocalL.length > 0) {
+                    localStorage.removeItem(`temptations_${currentUser.uid}`);
+                    localStorage.removeItem(`temptation_logs_${currentUser.uid}`);
+                    const idMap = new Map();
+                    for (const t of legacyLocalT) {
+                        if (!cloudTemptations.some(ct => ct.id === t.id || (ct.name && ct.name === t.name))) {
+                            try {
+                                const data = cleanFirestoreData(t);
+                                data.recordType = 'temptation';
+                                data.userId = currentUser.uid;
+                                data.updatedAt = Timestamp.now();
+                                data.createdAt = Timestamp.now();
+                                const ref = await addDoc(collection(db, "work_projects"), data);
+                                idMap.set(t.id, ref.id);
+                            } catch (e) { console.error("Chyba migrace pokušení do Firestore:", e); }
+                        }
                     }
-                } else if (allTemptations.length === 0 && typeof getLocalTemptations === 'function') {
-                    allTemptations = getLocalTemptations();
+                    for (const l of legacyLocalL) {
+                        if (!cloudTemptationLogs.some(cl => cl.id === l.id)) {
+                            try {
+                                const data = cleanFirestoreData(l);
+                                data.recordType = 'temptation_log';
+                                data.userId = currentUser.uid;
+                                if (idMap.has(data.temptationId)) data.temptationId = idMap.get(data.temptationId);
+                                data.createdAt = Timestamp.now();
+                                await addDoc(collection(db, "work_projects"), data);
+                            } catch (e) { console.error("Chyba migrace selhání do Firestore:", e); }
+                        }
+                    }
                 }
 
-                if (cloudTemptationLogs.length > 0 || (typeof getLocalTemptationLogs === 'function' && getLocalTemptationLogs().length === 0)) {
-                    allTemptationLogs = cloudTemptationLogs;
-                    if (typeof saveLocalTemptationLogs === 'function') {
-                        saveLocalTemptationLogs(allTemptationLogs.map(l => ({ ...l, createdAt: l.dateObj ? l.dateObj.toISOString() : new Date().toISOString() })));
-                    }
-                } else if (allTemptationLogs.length === 0 && typeof getLocalTemptationLogs === 'function') {
-                    allTemptationLogs = getLocalTemptationLogs();
-                }
+                allTemptations = cloudTemptations;
+                allTemptationLogs = cloudTemptationLogs;
+                allTemptationLogs.sort((a, b) => {
+                    const dCmp = (b.date || '').localeCompare(a.date || '');
+                    if (dCmp !== 0) return dCmp;
+                    return (b.time || '').localeCompare(a.time || '');
+                });
 
                 if (window.renderVehicle) window.renderVehicle();
                 if (window.renderTemptations) window.renderTemptations();
@@ -6782,7 +6802,7 @@ service cloud.firestore {
 
         function isLocalTempId(id) {
             if (!id || typeof id !== 'string') return true;
-            return id.startsWith('veh_') || id.startsWith('vev_') || id.startsWith('vf_');
+            return id.startsWith('veh_') || id.startsWith('vev_') || id.startsWith('vf_') || id.startsWith('tmp_') || id.startsWith('tlog_') || id.startsWith('temp_') || id.startsWith('wp_') || id.startsWith('wl_');
         }
 
         window.initVehicleData = async () => {
@@ -7029,7 +7049,7 @@ service cloud.firestore {
                         const docRef = await addDoc(collection(db, "work_projects"), cloudData);
                         vehObj.id = docRef.id;
                     } else {
-                        await updateDoc(doc(db, "work_projects", vehObj.id), cloudData);
+                        await setDoc(doc(db, "work_projects", vehObj.id), cloudData, { merge: true });
                     }
                 } catch (e) {
                     console.warn("Uložení vozidla do Firestore selhalo, uloženo lokálně:", e.message);
@@ -7640,7 +7660,7 @@ service cloud.firestore {
                         eventId = docRef.id;
                         evObj.id = docRef.id;
                     } else {
-                        await updateDoc(doc(db, "work_projects", eventId), cloudEv);
+                        await setDoc(doc(db, "work_projects", eventId), cloudEv, { merge: true });
                     }
                 } catch (e) {
                     vehicleStorageMode = 'local';
@@ -8426,17 +8446,6 @@ service cloud.firestore {
             const activeTheme = getVehicleColorTheme(v, activeVehIdx);
 
             // Předvýpočet metrik pro všechna vozidla (pro přepínač parku, upozornění a porovnávací grafy)
-            const fleetSummaries = vehiclesList.map((veh, idx) => {
-                const kmInfo = computeVehicleKmData(veh, idx);
-                const events = getVehicleEvents(veh.id);
-                const theme = getVehicleColorTheme(veh, idx);
-                const typeMeta = getVehicleTypeMeta(veh);
-                const stk = computeValidityStatus(veh.stkUntil);
-                const vig = computeVignetteStatus(veh);
-                const ins = computeValidityStatus(veh.insuranceUntil);
-                const srv = computeServiceStatus(veh, kmInfo.displayKm);
-                const hasExpired = [stk.level, vig.level, ins.level, srv.level].includes('expired');
-                const hasSoon = [stk.level, vig.level, ins.level, srv.level].includes('soon');
                 const eventsCost = events.reduce((acc, ev) => acc + (parseFloat(ev.price) || 0), 0);
                 return { veh, idx, theme, typeMeta, kmInfo, events, eventsCost, stk, vig, ins, srv, hasExpired, hasSoon };
             });
@@ -9565,38 +9574,33 @@ service cloud.firestore {
         // --- KARTA POKUŠENÍ, VÝPOČET DNÍ VÝDRŽE (STREAK) & LOGOVÁNÍ SELHÁNÍ ---
         // =========================================================================
 
-        function updateTemptationStorageNotice(show) {
-            const el = document.getElementById('temptationStorageNotice');
-            if (el) el.classList.toggle('hidden', !show);
+        function updateTemptationStorageNotice() {
+            // Ukládání probíhá výhradně do Firebase Cloud Firestore
         }
 
         function getLocalTemptations() {
-            try {
-                if (!currentUser || !currentUser.uid) return [];
-                const raw = localStorage.getItem(`temptations_${currentUser.uid}`);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) { return []; }
+            return [];
         }
 
         function saveLocalTemptations(list) {
+            // Ukládání probíhá výhradně do Firebase Cloud Firestore
             try {
-                if (!currentUser || !currentUser.uid) return;
-                localStorage.setItem(`temptations_${currentUser.uid}`, JSON.stringify(list));
+                if (currentUser && currentUser.uid) {
+                    localStorage.removeItem(`temptations_${currentUser.uid}`);
+                }
             } catch (e) { }
         }
 
         function getLocalTemptationLogs() {
-            try {
-                if (!currentUser || !currentUser.uid) return [];
-                const raw = localStorage.getItem(`temptation_logs_${currentUser.uid}`);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) { return []; }
+            return [];
         }
 
         function saveLocalTemptationLogs(list) {
+            // Ukládání probíhá výhradně do Firebase Cloud Firestore
             try {
-                if (!currentUser || !currentUser.uid) return;
-                localStorage.setItem(`temptation_logs_${currentUser.uid}`, JSON.stringify(list));
+                if (currentUser && currentUser.uid) {
+                    localStorage.removeItem(`temptation_logs_${currentUser.uid}`);
+                }
             } catch (e) { }
         }
 
@@ -9757,54 +9761,45 @@ service cloud.firestore {
 
         window.initTemptationsData = () => {
             if (!currentUser) return;
-            if (allTemptations.length === 0) {
-                allTemptations = getLocalTemptations();
-            }
-            if (allTemptationLogs.length === 0) {
-                allTemptationLogs = getLocalTemptationLogs().map(l => ({
-                    ...l,
-                    dateObj: l.date ? new Date(l.date) : (l.createdAt ? new Date(l.createdAt) : new Date())
-                }));
-            }
             window.renderTemptations();
         };
 
         window.syncTemptationsToCloud = async () => {
             if (!currentUser || !currentUser.uid) return alert("Musíte být přihlášeni.");
-            const localT = getLocalTemptations();
-            const localL = getLocalTemptationLogs();
             try {
                 let tCount = 0, lCount = 0;
-                for (const t of localT) {
+                for (const t of allTemptations) {
                     const data = cleanFirestoreData(t);
                     data.recordType = 'temptation';
                     data.userId = currentUser.uid;
                     data.updatedAt = Timestamp.now();
-                    data.createdAt = Timestamp.now();
                     if (isLocalTempId(t.id)) {
-                        await addDoc(collection(db, "work_projects"), data);
+                        data.createdAt = Timestamp.now();
+                        const docRef = await addDoc(collection(db, "work_projects"), data);
+                        t.id = docRef.id;
                     } else {
-                        await updateDoc(doc(db, "work_projects", t.id), data);
+                        await setDoc(doc(db, "work_projects", t.id), data, { merge: true });
                     }
                     tCount++;
                 }
-                for (const l of localL) {
+                for (const l of allTemptationLogs) {
                     const data = cleanFirestoreData(l);
                     data.recordType = 'temptation_log';
                     data.userId = currentUser.uid;
                     data.createdAt = Timestamp.now();
                     if (isLocalTempId(l.id)) {
-                        await addDoc(collection(db, "work_projects"), data);
+                        const docRef = await addDoc(collection(db, "work_projects"), data);
+                        l.id = docRef.id;
                     } else {
-                        await updateDoc(doc(db, "work_projects", l.id), data);
+                        await setDoc(doc(db, "work_projects", l.id), data, { merge: true });
                     }
                     lCount++;
                 }
                 temptationStorageMode = 'cloud';
                 updateTemptationStorageNotice(false);
-                alert(`✅ Synchronizace pokušení do cloudu dokončena!\n• ${tCount} pokušení\n• ${lCount} záznamů selhání`);
+                alert(`✅ Synchronizace pokušení do Firebase Firestore dokončena!\n• ${tCount} pokušení\n• ${lCount} záznamů selhání`);
             } catch (e) {
-                alert(`❌ Synchronizace pokušení se nezdařila:\n${e.message}`);
+                alert(`❌ Synchronizace pokušení do Firebase Firestore se nezdařila:\n${e.message}`);
             }
         };
 
@@ -9853,24 +9848,23 @@ service cloud.firestore {
             tempObj.recordType = 'temptation';
             const oldId = tempObj.id;
 
-            if (temptationStorageMode === 'cloud') {
-                try {
-                    const cloudData = cleanFirestoreData(tempObj);
-                    cloudData.recordType = 'temptation';
-                    cloudData.userId = currentUser.uid;
-                    cloudData.updatedAt = Timestamp.now();
-                    if (isLocalTempId(tempObj.id)) {
-                        cloudData.createdAt = Timestamp.now();
-                        const docRef = await addDoc(collection(db, "work_projects"), cloudData);
-                        tempObj.id = docRef.id;
-                    } else {
-                        delete cloudData.createdAt;
-                        await updateDoc(doc(db, "work_projects", tempObj.id), cloudData);
-                    }
-                } catch (e) {
-                    temptationStorageMode = 'local';
-                    updateTemptationStorageNotice(true);
+            try {
+                const cloudData = cleanFirestoreData(tempObj);
+                cloudData.recordType = 'temptation';
+                cloudData.userId = currentUser.uid;
+                cloudData.updatedAt = Timestamp.now();
+                if (!editId || isLocalTempId(tempObj.id)) {
+                    cloudData.createdAt = Timestamp.now();
+                    const docRef = await addDoc(collection(db, "work_projects"), cloudData);
+                    tempObj.id = docRef.id;
+                } else {
+                    delete cloudData.createdAt;
+                    await setDoc(doc(db, "work_projects", tempObj.id), cloudData, { merge: true });
                 }
+            } catch (e) {
+                console.error("Chyba při ukládání pokušení do Firebase Firestore:", e);
+                alert("❌ Chyba při ukládání pokušení do Firebase Firestore:\n" + e.message);
+                return;
             }
 
             if (oldId !== tempObj.id) {
@@ -9885,7 +9879,6 @@ service cloud.firestore {
             } else {
                 allTemptations.push(tempObj);
             }
-            saveLocalTemptations(allTemptations);
             window.renderTemptations();
         }
 
@@ -9956,21 +9949,21 @@ service cloud.firestore {
                 : `Opravdu smazat kartu pokušení "${t.name}"?`;
             if (!confirm(msg)) return;
 
-            if (temptationStorageMode === 'cloud') {
+            try {
                 if (!isLocalTempId(tempId)) {
-                    try { await deleteDoc(doc(db, "work_projects", tempId)); } catch (e) { }
+                    await deleteDoc(doc(db, "work_projects", tempId));
                 }
                 for (const l of relatedLogs) {
                     if (!isLocalTempId(l.id)) {
-                        try { await deleteDoc(doc(db, "work_projects", l.id)); } catch (e) { }
+                        await deleteDoc(doc(db, "work_projects", l.id));
                     }
                 }
+            } catch (e) {
+                console.error("Chyba při mazání pokušení z Firestore:", e);
             }
 
             allTemptations = allTemptations.filter(x => x.id !== tempId);
             allTemptationLogs = allTemptationLogs.filter(l => l.temptationId !== tempId);
-            saveLocalTemptations(allTemptations);
-            saveLocalTemptationLogs(allTemptationLogs);
             window.renderTemptations();
         };
 
@@ -10044,23 +10037,22 @@ service cloud.firestore {
             logObj.userId = currentUser.uid;
             logObj.recordType = 'temptation_log';
 
-            if (temptationStorageMode === 'cloud') {
-                try {
-                    const cloudLog = cleanFirestoreData(logObj);
-                    cloudLog.recordType = 'temptation_log';
-                    cloudLog.userId = currentUser.uid;
-                    const parsedD = new Date(logObj.date || new Date());
-                    cloudLog.createdAt = !isNaN(parsedD.getTime()) ? Timestamp.fromDate(parsedD) : Timestamp.now();
-                    if (isLocalTempId(logObj.id)) {
-                        const docRef = await addDoc(collection(db, "work_projects"), cloudLog);
-                        logObj.id = docRef.id;
-                    } else {
-                        await updateDoc(doc(db, "work_projects", logObj.id), cloudLog);
-                    }
-                } catch (e) {
-                    temptationStorageMode = 'local';
-                    updateTemptationStorageNotice(true);
+            try {
+                const cloudLog = cleanFirestoreData(logObj);
+                cloudLog.recordType = 'temptation_log';
+                cloudLog.userId = currentUser.uid;
+                const parsedD = new Date(logObj.date || new Date());
+                cloudLog.createdAt = !isNaN(parsedD.getTime()) ? Timestamp.fromDate(parsedD) : Timestamp.now();
+                if (!editId || isLocalTempId(logObj.id)) {
+                    const docRef = await addDoc(collection(db, "work_projects"), cloudLog);
+                    logObj.id = docRef.id;
+                } else {
+                    await setDoc(doc(db, "work_projects", logObj.id), cloudLog, { merge: true });
                 }
+            } catch (e) {
+                console.error("Chyba při ukládání selhání do Firebase Firestore:", e);
+                alert("❌ Chyba při ukládání selhání do Firebase Firestore:\n" + e.message);
+                return;
             }
 
             if (editId) {
@@ -10076,7 +10068,6 @@ service cloud.firestore {
                 if (dCmp !== 0) return dCmp;
                 return (b.time || '').localeCompare(a.time || '');
             });
-            saveLocalTemptationLogs(allTemptationLogs);
             window.renderTemptations();
         }
 
@@ -10153,13 +10144,14 @@ service cloud.firestore {
             if (!log) return;
             if (!confirm(`Opravdu smazat tento záznam selhání (${log.temptationName || 'Pokušení'} ze dne ${new Date(log.date).toLocaleDateString('cs-CZ')})? Výdrž ve dnech se ihned automaticky přepočítá.`)) return;
 
-            if (temptationStorageMode === 'cloud' && !isLocalTempId(logId)) {
+            if (!isLocalTempId(logId)) {
                 try {
                     await deleteDoc(doc(db, "work_projects", logId));
-                } catch (e) { }
+                } catch (e) {
+                    console.error("Chyba při mazání selhání z Firestore:", e);
+                }
             }
             allTemptationLogs = allTemptationLogs.filter(x => x.id !== logId);
-            saveLocalTemptationLogs(allTemptationLogs);
             window.renderTemptations();
         };
 
@@ -11085,23 +11077,17 @@ service cloud.firestore {
                         }
                         if (data.temptations && Array.isArray(data.temptations)) {
                             for (const t of data.temptations) {
-                                const tId = t.id || ('temp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4));
+                                const tId = t.id || ('tmp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4));
                                 const tObj = { ...t, id: tId, recordType: 'temptation', userId: currentUser.uid };
-                                const idx = allTemptations.findIndex(x => x.id === tId);
-                                if (idx !== -1) allTemptations[idx] = tObj;
-                                else allTemptations.push(tObj);
+                                await persistTemptationObject(tObj);
                             }
-                            if (typeof saveLocalTemptations === 'function') saveLocalTemptations(allTemptations);
                         }
                         if (data.temptation_logs && Array.isArray(data.temptation_logs)) {
                             for (const l of data.temptation_logs) {
                                 const lId = l.id || ('tlog_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4));
                                 const lObj = { ...l, id: lId, recordType: 'temptation_log', userId: currentUser.uid };
-                                const idx = allTemptationLogs.findIndex(x => x.id === lId);
-                                if (idx !== -1) allTemptationLogs[idx] = lObj;
-                                else allTemptationLogs.push(lObj);
+                                await persistTemptationFailLog(lObj);
                             }
-                            if (typeof saveLocalTemptationLogs === 'function') saveLocalTemptationLogs(allTemptationLogs);
                         }
                         if (window.renderVehicle) window.renderVehicle();
                         if (window.renderTemptations) window.renderTemptations();
