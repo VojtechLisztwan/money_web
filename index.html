@@ -2148,6 +2148,9 @@
 
         </div>
 
+        <!-- TAB: ANALYSIS -->
+        <div id="tab-analysis" class="tab-content hidden space-y-8 w-full">
+
             <!-- ROW 1: Smart Analytical KPI Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <!-- Míra úspor -->
@@ -8446,6 +8449,17 @@ service cloud.firestore {
             const activeTheme = getVehicleColorTheme(v, activeVehIdx);
 
             // Předvýpočet metrik pro všechna vozidla (pro přepínač parku, upozornění a porovnávací grafy)
+            const fleetSummaries = vehiclesList.map((veh, idx) => {
+                const kmInfo = computeVehicleKmData(veh, idx);
+                const events = getVehicleEvents(veh.id);
+                const theme = getVehicleColorTheme(veh, idx);
+                const typeMeta = getVehicleTypeMeta(veh);
+                const stk = computeValidityStatus(veh.stkUntil);
+                const vig = computeVignetteStatus(veh);
+                const ins = computeValidityStatus(veh.insuranceUntil);
+                const srv = computeServiceStatus(veh, kmInfo.displayKm);
+                const hasExpired = [stk.level, vig.level, ins.level, srv.level].includes('expired');
+                const hasSoon = [stk.level, vig.level, ins.level, srv.level].includes('soon');
                 const eventsCost = events.reduce((acc, ev) => acc + (parseFloat(ev.price) || 0), 0);
                 return { veh, idx, theme, typeMeta, kmInfo, events, eventsCost, stk, vig, ins, srv, hasExpired, hasSoon };
             });
